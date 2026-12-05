@@ -85,7 +85,7 @@ def build(path, full=True):
             'Akun baru: tambah baris, Status "Usulan baru". Pakai kode kosong di sub-kelompok yang sama (mis. 1153 setelah 1152).',
             'Ubah: tulis langsung, Status "Ubah". Hapus: Status "Hapus" + alasan di Catatan Revisi (baris jangan dihapus).',
             'Rumah 1–5: ganti nama dengan nama/alamat rumah sebenarnya; listrik, PDAM dan PBB ikut nomor rumah yang sama.',
-            'Isi ulang Tapcash/OVO/GoPay = Pindah Rekening (bukan pengeluaran). Pemakaian tol = 10-5630 atau 10-6320 (ke SBY).',
+            'Isi ulang Tapcash/OVO/GoPay = Pindah Rekening (bukan pengeluaran). Pemakaian tol = 10-5630 atau 10-6312 (Malang–SBY).',
             'Akun berkolom Eliminasi berpasangan antar entitas: ubah keduanya bersamaan.',
         ]:
             p.append([line])

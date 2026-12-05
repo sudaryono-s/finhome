@@ -1,126 +1,286 @@
 # FinHome — Tahapan Implementasi & Checklist
 
-Aplikasi keuangan **Keluarga + Bisnis** (double-entry, multi-entitas, konsolidasi).
-Sumber: `coa/coa_data.py` (COA v3: 10 Keluarga · 20 Pertanian · 30 Laundry — 284 akun)
-dan `mockup/Main.dc.html` (prototipe HP: Beranda, Keluarga, Bisnis, Setting).
+Aplikasi keuangan **Keluarga + Bisnis**: pembukuan berpasangan (double-entry), tiga entitas, dan konsolidasi.
 
-**Legenda:** `[x]` selesai · `[ ]` belum · `[~]` sedang dikerjakan · **(K)** butuh keputusan pemilik ·
-🛑 **REVIEW** = berhenti, pemilik memeriksa hasil sebelum lanjut ke fase berikutnya.
+Dokumen ini adalah salinan kerja dari rencana lengkap: [FinHome — Tahapan Implementasi dari Nol](https://claude.ai/artifact/WRM72irhu2nQKp72yeyd1w). Rencana lengkap memuat contoh jurnal, review, dan alasan setiap keputusan.
 
-**Aturan kerja:** setiap fase selesai → commit git → update checklist ini → 🛑 review.
-Tidak lanjut fase berikut sebelum review disetujui.
+**Sumber:**
+- `coa/coa_data.py`: COA v3 dengan 284 akun, yaitu 10 Keluarga (162), 20 Pertanian (67), 30 Laundry (55).
+- `mockup/Main.dc.html`: prototipe tampilan HP dengan menu Beranda, Keluarga, Bisnis dan Setting.
+
+**Stack (keputusan 5 Des 2026):**
+- **Aplikasi:** PWA di GitHub Pages.
+- **Server:** Google Apps Script.
+- **Database:** satu Google Spreadsheet `FinHome_DB`.
+- **Printer:** 58 mm, 32 kolom, ESC/POS. Jalur utama RawBT; BLE hanya bonus.
+- AppSheet tidak dipakai.
+
+**Legenda:**
+- `[x]` = selesai, `[ ]` = belum, `[~]` = sedang dikerjakan.
+- **(K)** = butuh keputusan pemilik.
+- 🛑 **REVIEW** = berhenti; pemilik mencoba hasilnya di HP sebelum lanjut ke fase berikutnya.
+
+**Aturan kerja:**
+- Setiap fase selesai: commit git, perbarui checklist ini, lalu 🛑 review. Fase berikutnya tidak dimulai sebelum review disetujui.
+- Data keuangan dan kunci rahasia tidak pernah masuk repo. Repo hanya berisi kode.
+
+---
+
+## Jadwal
+
+| Fase | Isi | Tanggal |
+|------|-----|---------|
+| 0 | Persiapan | 6–9 Des 2026 |
+| 1 | Fondasi data di Google Sheets | 9–13 Des |
+| 2 | Server Apps Script | 12–20 Des |
+| 3 | Aplikasi PWA dasar | 16–23 Des |
+| 4 | Modul Keluarga (MVP) | 20–29 Des |
+| 5 | Saldo awal dan go-live (**mulai pembukuan 1 Jan 2027**) | 26 Des – 10 Jan |
+| 6 | Modul Laundry | 4–17 Jan 2027 |
+| 7 | Modul Pertanian | 18 Jan – 7 Feb |
+| 8 | Laporan, konsolidasi, PDF, bahan SPT | 8–21 Feb |
+| 9 | Operasi rutin | mulai 22 Feb |
+
+MVP untuk 1 Januari hanya modul Keluarga dan saldo awal. Transaksi Laundry dan Pertanian sejak 1 Januari dicatat di buku atau form, lalu diinput mundur saat modulnya siap.
 
 ---
 
 ## Keputusan yang dibutuhkan (K)
 
-| # | Keputusan | Usulan | Status |
-|---|-----------|--------|--------|
-| K1 | Stack & hosting | PWA React + Vite + TypeScript · Supabase (Postgres + Auth Google + RLS) · Vercel | ⏳ |
-| K2 | Akun "Usulan baru" (156 akun) disetujui → "Aktif" | Setujui semua, rapikan nama rumah 1–5 belakangan di Setting | ⏳ |
-| K3 | Tanggal mulai pembukuan & saldo awal | 1 Jan 2027 | ⏳ |
-| K4 | Daftar pengguna awal & perannya (email Gmail) | Ayah = Admin, Mama = Pengelola, operator laundry = Operator | ⏳ |
-| K5 | Logo (konsep A/B/C di `mockup/Logo.dc.html`) | — | ⏳ |
+| # | Keputusan | Usulan | Batas | Status |
+|---|-----------|--------|-------|--------|
+| K1 | Stack | Apps Script + Sheets + PWA di GitHub Pages | 9 Des | ⏳ |
+| K2 | Cakupan MVP 1 Jan | Keluarga saja; Laundry dan Pertanian diinput mundur | 9 Des | ⏳ |
+| K3 | Pengguna dan peran | Ayah = Admin, Mama = Pengelola, karyawan laundry = Operator (hanya Laundry, disetujui tiap minggu) | 9 Des | ⏳ |
+| K4 | Akun Google pemilik data | Akun Ayah atau akun khusus FinHome | 9 Des | ⏳ |
+| K5 | COA final | 156 akun "Usulan baru" menjadi Aktif atau Hapus; nama Rumah 1–5 diisi | 13 Des | ⏳ |
+| K6 | Utang Hasna | Konfirmasi bahwa Anda yang berutang (asumsi saat ini) | 13 Des | ⏳ |
+| K7 | Laundry | Ada paket member atau tidak; nama rekening bank laundry; daftar layanan dan harga | 13 Des | ⏳ |
+| K8 | Promo loyalti | N nota (bawaan 10), minimal kg, hadiah, masa berlaku stempel | 13 Des | ⏳ |
+| K9 | Cara menilai aset untuk saldo awal | Nilai perolehan (sesuai SPT); nilai pasar hanya sebagai info | 20 Des | ⏳ |
+| K10 | Batas aset Keluarga | Nilai Rp di atas batas ini dicatat sebagai aset | 20 Des | ⏳ |
+| K11 | Logo | Konsep A, B atau C di `mockup/Logo.dc.html` | 20 Des | ⏳ |
+| K12 | Printer | Pastikan model yang dibeli bisa dipakai lewat RawBT | 4 Jan | ⏳ |
 
 ---
 
-## Fase 0 — Persiapan
-- [x] 0.1 Inventaris bahan: COA v3 (Python + Excel), mockup HP, konsep logo
-- [x] 0.2 Inisialisasi git repo + `.gitignore`
-- [x] 0.3 Struktur folder proyek (`docs/`, `db/`, `app/`, `coa/`, `mockup/`)
-- [x] 0.4 Validasi COA otomatis (`coa/validate_coa.py`) — lulus: 284 akun, 0 masalah
-- [x] 0.5 Ekspor COA ke seed netral (`db/seed/coa.json`, `db/seed/coa.csv`)
-- [x] 0.6 Checklist tahapan rinci dengan titik review (dokumen ini)
-- [x] 0.7 Commit awal ke git (branch `main`)
-- [ ] 0.8 **(K1)** Pilih stack & hosting
-- [ ] 0.9 **(K2)** Finalisasi COA: "Usulan baru" → "Aktif", ekspor ulang seed
+## Fase 0 — Persiapan (6–9 Des)
 
-🛑 **REVIEW 0** — keputusan K1 & K2 diambil.
+- [x] 0.1 Inventaris bahan: COA v3 (Python dan Excel), mockup HP, konsep logo
+- [x] 0.2 Repo git dengan `.gitignore` dan commit awal
+- [x] 0.3 Struktur folder `docs/`, `db/`, `app/`, `coa/`, `mockup/`
+- [x] 0.4 Validasi COA otomatis (`coa/validate_coa.py`): lulus, 284 akun
+- [x] 0.5 Seed COA (`db/seed/coa.json` dan `coa.csv`)
+- [x] 0.6 Rencana implementasi dan review (dokumen di atas); kode tol di petunjuk COA diperbaiki menjadi 10-6312
+- [ ] 0.7 Akun Google pemilik data, dengan verifikasi 2 langkah (K4)
+- [ ] 0.8 Folder Drive `FinHome/` berisi `DB`, `Backup`, `Lampiran` dan `Laporan PDF`
+- [ ] 0.9 Akun GitHub dan repo `finhome-app` (hanya kode)
+- [ ] 0.10 Node.js LTS dan `clasp` terpasang, login dengan akun pemilik
+- [ ] 0.11 RawBT terpasang di HP kasir laundry
+- [ ] 0.12 Keputusan K1–K4
 
-## Fase 1 — Fondasi data (double-entry)
-Hasil: skema database + aturan akuntansi yang ditegakkan di DB, teruji otomatis.
-- [ ] 1.1 Migrasi `entities` (kode 10/20/30, nama, aktif) dan `accounts` (kode `EE-NNNN`, nama, kelompok 1–9, sub-kelompok, saldo normal, status, eliminasi, induk)
-- [ ] 1.2 Migrasi `journals` (tanggal, entitas, nomor, keterangan, sumber, status draf/terposting/batal, pembuat, penyetuju) dan `journal_lines` (akun, debit, kredit, tag)
-- [ ] 1.3 Constraint: baris tidak boleh debit & kredit sekaligus; nominal ≥ 0; akun harus milik entitas jurnal
-- [ ] 1.4 Trigger: jurnal hanya boleh diposting bila Σ debit = Σ kredit dan ≥ 2 baris
-- [ ] 1.5 Jurnal terposting tidak bisa diubah/dihapus — koreksi lewat jurnal pembalik
-- [ ] 1.6 Tabel `tags` + `tag_types` (rumah, perjalanan/SPPD, musim, petak) dan relasi ke baris jurnal
-- [ ] 1.7 `audit_log` otomatis (siapa, kapan, sebelum/sesudah) via trigger
-- [ ] 1.8 View `account_balances` (saldo per akun per tanggal, tanda sesuai saldo normal) dan `trial_balance`
-- [ ] 1.9 Skrip import seed COA dari `db/seed/coa.json`
-- [ ] 1.10 Fitur saldo awal (per K3) → selisih ke 10-3110 Kekayaan Bersih Awal; ditolak bila tidak seimbang
-- [ ] 1.11 Test otomatis: jurnal tak seimbang ditolak, jurnal terposting terkunci, saldo & neraca saldo benar, seed lengkap 284 akun
+🛑 **REVIEW 0:** `clasp push` berhasil mengirim fungsi `ping()`, folder Drive sudah ada, dan K1–K4 sudah dijawab.
 
-🛑 **REVIEW 1** — tunjukkan skema (diagram) + hasil test + contoh neraca saldo.
+## Fase 1 — Fondasi data di Google Sheets (9–13 Des)
 
-## Fase 2 — Kerangka aplikasi, login & hak akses
-Hasil: PWA bisa dibuka di HP, login Gmail, menu sesuai mockup, akses sesuai peran.
-- [ ] 2.1 Scaffold aplikasi (stack K1), lint, format, test runner, CI sederhana
-- [ ] 2.2 Tema & komponen dasar dari mockup (warna, tipografi, menu bawah: Beranda · Keluarga · Bisnis · Setting)
-- [ ] 2.3 Login Google OAuth; hanya email terdaftar yang bisa masuk
-- [ ] 2.4 Peran: Admin / Pengelola / Lihat saja / Operator (K4)
-- [ ] 2.5 Matriks akses per fitur × entitas (RW / R / No), ditegakkan di DB (row-level security), bisa diubah di Setting › Akun & Akses
-- [ ] 2.6 Alur persetujuan: input Operator masuk antrian (draf) → Admin setujui → terposting
-- [ ] 2.7 Halaman log aktivitas
-- [ ] 2.8 Test: Operator tidak bisa melihat entitas Keluarga; Lihat saja tidak bisa menulis
+Hasilnya Spreadsheet `FinHome_DB`: satu tab = satu tabel, dan baris 1 berisi nama kolom. Perubahan hanya lewat Apps Script.
 
-🛑 **REVIEW 2** — coba login di HP dengan 2 akun berbeda peran.
+- [ ] 1.1 Keputusan K5–K8, lalu COA diekspor ulang ke seed
+- [ ] 1.2 `setupDb()` membuat tab MVP:
+  - `COA`, `Entitas`, `Rekening`
+  - `Jurnal`, `JurnalBaris`, `Saldo`, `Periode`
+  - `Pengguna`, `Setting`, `Log`
+  - `Kontak`, `Dinas`, `Pinjaman`, `Investasi`
+- [ ] 1.3 Kolom `Jurnal`: id, tanggal, entitas, jenis, keterangan, ref, status (draf/posting/batal), dibuat_oleh, dibuat_pada, disetujui_oleh, client_id
+- [ ] 1.4 Kolom `JurnalBaris`: id_jurnal, no, kode_akun, debit, kredit, tag_jenis, tag_nilai
+- [ ] 1.5 `importCoa()` dari `db/seed/coa.json`, dengan validasi yang sama seperti `validate_coa.py` (kode ganda, saldo normal, pasangan eliminasi)
+- [ ] 1.6 Tab `Rekening`: 11 Keluarga, 2 Pertanian, 4 Laundry. Akun x-1190 tidak ditampilkan sebagai rekening.
+- [ ] 1.7 Semua tab dilindungi (Protect range) supaya hanya pemilik yang bisa mengubah
+- [ ] 1.8 `setupDb()` dan `importCoa()` bisa dijalankan ulang tanpa menggandakan data
 
-## Fase 3 — Pencatatan transaksi (inti)
-Hasil: semua transaksi harian bisa dicatat dari HP dan langsung jadi jurnal seimbang.
-- [ ] 3.1 Form "Catat" cepat: pilih entitas → jenis (masuk/keluar/pindah) → akun → nominal → kas/bank → tanggal → catatan
-- [ ] 3.2 Mode jurnal manual (multi-baris) untuk Admin
-- [ ] 3.3 Pindah rekening, isi ulang Tapcash/e-wallet; transfer beda hari lewat 10-1190 Dana dalam Perjalanan
-- [ ] 3.4 Tag pada transaksi: rumah 1–5, perjalanan dinas, musim & petak
-- [ ] 3.5 Transaksi antar-entitas (penyertaan modal, prive, pinjaman ke bisnis) → 2 jurnal berpasangan otomatis sesuai kolom Eliminasi
-- [ ] 3.6 Jurnal berulang/terjadwal: sewa dibayar di muka 10-1260 → 10-6211 per bulan, penyusutan bulanan
-- [ ] 3.7 Daftar & pencarian transaksi, batal (jurnal pembalik), lampiran foto nota
-- [ ] 3.8 Test: setiap jenis form menghasilkan jurnal yang benar
+🛑 **REVIEW 1:** struktur tab diperiksa bersama dan validasi menghasilkan 0 masalah.
 
-🛑 **REVIEW 3** — catat 1 minggu transaksi contoh, cek saldo kas/bank cocok.
+## Fase 2 — Server Apps Script (12–20 Des)
 
-## Fase 4 — Modul Keluarga (entitas 10)
-- [ ] 4.1 Kas & bank, dompet digital (OVO, GoPay, Tapcash) — kartu saldo per akun
-- [ ] 4.2 Dinas / SPPD: uang harian, at-cost, piutang SPPD 10-1250, panjar; status per perjalanan
-- [ ] 4.3 Pinjaman: kartu piutang (mis. 10-1211) & jadwal angsuran utang pribadi, pengingat jatuh tempo
-- [ ] 4.4 Investasi: reksa dana (unit & NAB), saham (lot & harga rata-rata), emas; laba/rugi jual; revaluasi
-- [ ] 4.5 Aset tetap: rumah 1–5, kendaraan; biaya listrik/PDAM per rumah (tag)
-- [ ] 4.6 Anggaran bulanan per kategori biaya vs realisasi
+Kode server ada di folder `server/` dan dikirim ke Apps Script dengan `clasp push`.
 
-🛑 **REVIEW 4**
+- [ ] 2.1 `Router.gs`: satu pintu `doPost` yang menerima `{aksi, data, token, client_id}` dan mengembalikan JSON
+- [ ] 2.2 `Auth.gs`:
+  - Token per perangkat, disimpan sebagai hash.
+  - Peran: Admin, Pengelola, Operator, Lihat.
+  - Batas entitas per peran.
+  - Pendaftaran dan penonaktifan perangkat.
+  - Kelola pengguna: tambah dan nonaktifkan.
+- [ ] 2.3 `Posting.gs` → `postJurnal()` hanya menerima jurnal yang memenuhi semua syarat berikut:
+  - Minimal 2 baris, dan Σ debit = Σ kredit.
+  - Setiap baris berisi debit **atau** kredit, dengan nilai di atas 0.
+  - Akun Aktif dan milik entitas jurnal tersebut.
+  - Periode masih buka.
+  - Peran pengguna boleh menulis ke entitas itu. Jurnal dari Operator masuk sebagai draf dan menunggu persetujuan.
+  - `client_id` yang sama tidak dicatat dua kali.
+  - Penulisan memakai `LockService` agar dua HP yang mengirim bersamaan tidak bentrok.
+- [ ] 2.4 `batalJurnal()`: membuat jurnal pembalik. Jurnal yang sudah diposting tidak pernah diedit atau dihapus.
+- [ ] 2.5 Transaksi antar-entitas menghasilkan 2 jurnal berpasangan sesuai kolom Eliminasi
+- [ ] 2.6 `Saldo.gs`: tab `Saldo` diperbarui saat posting, dan bisa dihitung ulang penuh
+- [ ] 2.7 `Jadwal.gs`: backup harian ke Drive; sewa 10-1260 → 10-6211 setiap bulan; penyusutan; pengingat angsuran
+- [ ] 2.8 Keamanan:
+  - Alamat dan kunci rahasia disimpan di Script Properties.
+  - Jumlah permintaan dibatasi.
+  - Tanpa token yang sah, server tidak mengembalikan data apa pun.
+- [ ] 2.9 `Test.gs` menguji bahwa:
+  - Jurnal tidak seimbang ditolak.
+  - Periode tertutup ditolak.
+  - Kiriman ganda tidak tercatat dua kali.
+  - Operator tidak bisa membaca entitas Keluarga.
 
-## Fase 5 — Modul Bisnis
-- [ ] 5.1 Pertanian (20): master musim & petak, biaya produksi per musim, laba-rugi per musim/petak
-- [ ] 5.2 Pertanian: gudang gabah (stok kg, nilai), simulasi simpan N bulan vs jual saat panen; daftar alat & penyusutan
-- [ ] 5.3 Laundry (30): nota → antri → 7 tahap proses → selesai → bayar (nota = piutang/pendapatan, bayar = kas)
-- [ ] 5.4 Laundry: layanan & harga (kiloan, satuan, express), pelanggan + stempel promo
-- [ ] 5.5 Laundry: cetak nota Bluetooth 58 mm (RawBT / Panda PRJ-58B) & kirim WhatsApp
-- [ ] 5.6 Tambah bisnis baru dari HP (kode 40, 50, …) dengan template COA
+🛑 **REVIEW 2:** semua uji di `Test.gs` lulus, dan hasilnya ditunjukkan.
 
-🛑 **REVIEW 5** — uji alur laundry dengan operator sungguhan + printer.
+## Fase 3 — Aplikasi PWA dasar (16–23 Des)
 
-## Fase 6 — Laporan
-- [ ] 6.1 Beranda: total kas & kekayaan bersih (tersembunyi, tampil 2 menit saat diketuk)
-- [ ] 6.2 Neraca & laba-rugi per entitas, per periode, banding periode
-- [ ] 6.3 Konsolidasi dengan eliminasi antar-entitas (kolom Eliminasi COA); cek selisih eliminasi = 0
-- [ ] 6.4 Arus kas konsolidasi (operasi / investasi / pendanaan)
-- [ ] 6.5 Buku besar & neraca saldo per akun
-- [ ] 6.6 Ekspor PDF / Excel, bagikan WhatsApp
+- [ ] 3.1 Tambahkan layar yang belum ada ke mockup:
+  - Pendaftaran HP dan PIN.
+  - Kelola pengguna.
+  - Persetujuan draf.
+  - Batal jurnal.
+  - Status sinkron.
+  - Tutup buku.
+  - Saldo awal.
+- [ ] 3.2 Kerangka `app/`: `index.html`, `manifest.json`, `sw.js`, dan modul JavaScript per layar, tanpa framework
+- [ ] 3.3 Tema dan komponen dari mockup: warna, tipografi, menu bawah
+- [ ] 3.4 `api.js`: `fetch` POST dengan `Content-Type: text/plain` (tanpa preflight CORS)
+- [ ] 3.5 IndexedDB menyimpan:
+  - Salinan COA, rekening dan setting.
+  - Antrean keluar, masing-masing dengan `client_id`.
+  - Salinan saldo dan laporan terakhir.
+- [ ] 3.6 Sinkronisasi:
+  - Otomatis saat online, saat aplikasi dibuka, dan saat tombol Sinkron ditekan.
+  - Penanda jumlah transaksi yang belum terkirim.
+  - Pesan galat yang jelas bila server menolak.
+- [ ] 3.7 Pendaftaran perangkat dengan persetujuan Admin; PIN 6 digit; kunci otomatis setelah 5 menit tidak dipakai
+- [ ] 3.8 Beranda: total kas dan kekayaan bersih tersembunyi, tampil 2 menit saat diketuk
+- [ ] 3.9 Deploy otomatis ke GitHub Pages; versi service worker dinaikkan setiap rilis
 
-🛑 **REVIEW 6** — angka laporan dicocokkan manual dengan Excel.
+🛑 **REVIEW 3:** aplikasi terpasang di HP Ayah dan Mama, terdaftar, dan jurnal yang dicatat dalam mode pesawat terkirim otomatis saat online.
 
-## Fase 7 — Setting & operasional
-- [ ] 7.1 Setting COA: tambah/ubah/nonaktifkan akun per entitas (kode tervalidasi)
-- [ ] 7.2 Tutup buku bulanan (kunci periode)
-- [ ] 7.3 Backup otomatis harian ke Google Drive + ekspor Excel
-- [ ] 7.4 PWA: install di HP, antrian offline saat sinyal lemah, sinkron saat online
+## Fase 4 — Modul Keluarga, MVP (20–29 Des)
 
-🛑 **REVIEW 7**
+- [ ] 4.1 **Catat:** Masuk, Keluar atau Pindah, lalu kategori, nominal, rekening, tanggal dan catatan. Bisa diberi tag rumah 1–5 atau trip dinas. Ada kategori favorit.
+- [ ] 4.2 **Pindah rekening:** antar bank dan isi ulang Tapcash, OVO, GoPay. Transfer beda hari lewat 10-1190.
+- [ ] 4.3 **Dinas:**
+  - Kode trip, panjar (10-2230), dan biaya 61xx.
+  - SPPD dicatat bruto ke 10-4150 dan 10-4160, dengan piutang 10-1250.
+  - Kartu per trip menampilkan sisa atau tekor.
+- [ ] 4.4 **Pinjaman:**
+  - Kartu piutang Siyatun (10-1211).
+  - Kartu utang Mbak Wien (10-2410) dan Hasna (10-2420), dengan jadwal angsuran.
+  - Tambahan di atas pokok dicatat ke 10-5950.
+- [ ] 4.5 **Investasi:** emas (10-1310, gram), reksa dana (10-1321, unit), saham (10-1322, lot), saldo RDN (10-1323)
+- [ ] 4.6 **Kas:** saldo per rekening dan mutasinya
+- [ ] 4.7 **Riwayat:** cari transaksi, lihat jurnal, Batalkan
+- [ ] 4.8 **Laba rugi ringkas** Keluarga per bulan
+- [ ] 4.9 Semua contoh jurnal di dokumen rencana menjadi kasus uji di `Test.gs`
 
-## Fase 8 — Uji & rilis
-- [ ] 8.1 Migrasi data contoh Jan–Apr 2027 & cek angka sama dengan mockup (per 30 Apr 2027)
-- [ ] 8.2 Uji pengguna (Ayah, Mama, operator laundry) di HP; catat & perbaiki temuan
-- [ ] 8.3 Deploy produksi + domain + backup terjadwal + monitoring error
-- [ ] 8.4 Panduan singkat pengguna (`docs/panduan.md`)
+🛑 **REVIEW 4:** satu minggu data uji (sekitar 30 transaksi) cocok dengan hitungan manual.
 
-🛑 **REVIEW 8 — Go-live**
+## Fase 5 — Saldo awal dan go-live (26 Des – 10 Jan)
+
+- [ ] 5.1 Kumpulkan posisi per 31 Des:
+  - Saldo 17 rekening.
+  - Piutang dan utang beserta jadwalnya.
+  - Investasi.
+  - Aset tetap (sesuai K9).
+  - Kas laci dan nota laundry yang belum lunas.
+  - Stok gabah dan alat pertanian.
+- [ ] 5.2 Satu jurnal saldo awal per entitas bertanggal 1 Jan 2027. Selisihnya masuk ke 10-3110, 20-3110 atau 30-3110.
+- [ ] 5.3 Penyertaan 10-1330 dan 10-1340 dibuat sama dengan 20-3110 dan 30-3110, sehingga eliminasi = 0
+- [ ] 5.4 Google Form cadangan ke tab `Antrean` siap sebelum 28 Des
+- [ ] 5.5 28–29 Des: uji coba penuh dengan data palsu, lalu Sheet dikosongkan
+- [ ] 5.6 30 Des: semua HP terpasang dan terdaftar
+- [ ] 5.7 31 Des: isi saldo awal; neraca saldo seimbang; saldo cocok dengan mutasi bank
+- [ ] 5.8 1 Jan: mulai mencatat
+- [ ] 5.9 1–7 Jan: saldo bank dicocokkan setiap malam
+- [ ] 5.10 10 Jan: review mingguan pertama
+
+🛑 **REVIEW 5 — Go-live:** neraca 1 Jan seimbang untuk ketiga entitas.
+
+## Fase 6 — Modul Laundry (4–17 Jan)
+
+- [ ] 6.1 Master layanan dan harga, `promo_n`, minimal kg promo, masa berlaku stempel; tab `Pelanggan` dengan nomor WA sebagai kunci
+- [ ] 6.2 Nota baru dengan nomor otomatis `L-YYMMDD-NNN`
+- [ ] 6.3 Status: Diterima → Dicuci → Disetrika → Selesai → Diambil
+- [ ] 6.4 Pembayaran lunas, DP (30-2220) atau bayar saat ambil (30-1210); tunai atau QRIS
+- [ ] 6.5 Struk ESC/POS 32 kolom lewat RawBT; pratinjau sebagai cadangan; BLE hanya bila printer mendukung
+- [ ] 6.6 Nota digital lewat `wa.me`
+- [ ] 6.7 Loyalti:
+  - Stempel dihitung ulang dari tab `Nota`.
+  - Promo dicatat dengan harga normal, ditambah baris 30-4820.
+- [ ] 6.8 Tutup kas harian; selisih dicatat ke 30-6450
+- [ ] 6.9 Jurnal dari Operator masuk sebagai draf, lalu disetujui setiap minggu
+- [ ] 6.10 Input mundur nota sejak 1 Jan
+
+🛑 **REVIEW 6:** satu hari uji dengan karyawan sungguhan (minimal 10 nota) dan printer.
+
+## Fase 7 — Modul Pertanian (18 Jan – 7 Feb)
+
+- [ ] 7.1 Musim dan petak; setiap biaya diberi tag musim dan petak
+- [ ] 7.2 Catat biaya cepat untuk akun 20-51xx sampai 20-54xx
+- [ ] 7.3 Panen: HPP/kg = total biaya musim ÷ kg panen; lalu jual langsung atau masuk gudang
+- [ ] 7.4 Gudang Gabah:
+  - Lot dicatat dengan kg, HPP, kadar air dan lokasi.
+  - Timbang sampel setiap 2 minggu.
+  - Harga gabah dicatat setiap minggu.
+  - Tampilkan harga impas dan simulasi simpan 0–3 bulan.
+  - Penjualan memakai urutan FIFO.
+- [ ] 7.5 Jurnal gudang:
+  - Masuk gudang: 20-1330 / 20-5810.
+  - Susut: 20-6220 / 20-1330.
+  - Jual: kas / 20-4110, dan 20-5820 / 20-1330.
+- [ ] 7.6 Tab `Alat` dari Daftar Alat:
+  - Penyusutan otomatis setiap tanggal 1 (20-6110 / 20-1590).
+  - Riwayat servis per alat (20-6121).
+  - Laba atau rugi jual alat ke 20-7130 atau 20-7240.
+- [ ] 7.7 Prive berpasangan: 20-3120 di Pertanian dan 10-4210 di Keluarga
+- [ ] 7.8 Input mundur sejak 1 Jan, termasuk penyusutan Januari
+
+🛑 **REVIEW 7:** laba rugi per musim benar, nilai gudang = Σ lot × HPP, dan nilai buku alat sesuai.
+
+## Fase 8 — Laporan, konsolidasi, PDF (8–21 Feb)
+
+- [ ] 8.1 Laba rugi per entitas: per bulan, dari awal tahun, dan dibanding bulan lalu
+- [ ] 8.2 Neraca per entitas; laba tahun berjalan dihitung ke x-3220
+- [ ] 8.3 Arus kas per rekening dan per bulan
+- [ ] 8.4 Konsolidasi:
+  - Eliminasi 5 pasangan akun.
+  - Cek selisih eliminasi = 0.
+  - Kelompok 5 dan 6 dikelompokkan per entitas, bukan hanya menurut digit pertama.
+- [ ] 8.5 Laporan per tag: trip dinas, rumah, musim dan petak, lot gabah, alat, pelanggan laundry
+- [ ] 8.6 Bahan SPT keluarga:
+  - Harta dan utang per 31 Des.
+  - Gaji, dicocokkan dengan 1721-A1.
+  - Dividen dan hasil investasi.
+  - Sewa sawah (10-4510).
+- [ ] 8.7 PDF dari template Docs atau Sheets, disimpan di folder `Laporan PDF`, lalu dibagikan lewat WhatsApp
+- [ ] 8.8 Buku besar dan neraca saldo per akun
+
+🛑 **REVIEW 8:** laporan Januari cocok dengan hitungan manual di Excel, dan selisih eliminasi = 0.
+
+## Fase 9 — Operasi rutin (mulai 22 Feb)
+
+- [ ] 9.1 `docs/panduan.md` untuk pengguna dan `docs/teknis.md` untuk deploy, backup dan pemulihan
+- [ ] 9.2 Rutinitas:
+  - Harian: tutup kas laundry.
+  - Mingguan: setujui draf dan catat harga gabah.
+  - Bulanan: cocokkan saldo bank, lalu tutup buku.
+- [ ] 9.3 Setiap 3 bulan: uji pemulihan dari backup, dan tinjau perangkat yang terdaftar
+- [ ] 9.4 Setiap Januari: tutup tahun ke x-3210 dan cetak bahan SPT
+- [ ] 9.5 Alur perubahan kode: cabang git → `Test.gs` di Spreadsheet salinan → `clasp push` → deploy versi baru
+
+---
+
+## Temuan review yang masih terbuka
+
+- [ ] Arah utang Hasna (K6)
+- [ ] 30-4150 Paket Member tumpang tindih dengan 30-2210 Saldo Member Prabayar; 30-1310 Persediaan Bahan tumpang tindih dengan 30-5110 (K7)
+- [ ] 30-1130 Rekening Bank Laundry masih placeholder (K7)
+- [ ] Angka contoh di mockup belum memuat penyusutan Pertanian Jan–Apr (cukup diberi catatan)
+- [x] Petunjuk COA menyebut 10-6320 untuk tol; sudah diperbaiki menjadi 10-6312 (6 Des)
