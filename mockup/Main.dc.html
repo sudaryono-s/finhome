@@ -1,0 +1,1047 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>FinHome — Prototipe HP</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1F6B4F}a:hover{color:#174F3A}
+button{font-family:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid #1F6B4F;outline-offset:2px}
+.hs{scrollbar-width:none}.hs::-webkit-scrollbar{display:none}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;display:flex;flex-direction:column;background:#F4F6F3;font-family:Inter,system-ui,sans-serif;color:#15211C;font-size:14px;position:relative;overflow:hidden">
+
+<header style="display:flex;align-items:center;gap:10px;padding:14px 16px 12px;background:#FFFFFF;border-bottom:1px solid #E2E7E3">
+<div style="width:34px;height:34px;border-radius:10px;background:#1F6B4F;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Logo FinHome"><path d="M3 10.5 12 3l9 7.5"></path><path d="M5 20.5h14"></path><path d="M8 17.5v-3"></path><path d="M12 17.5v-5.5"></path><path d="M16 17.5v-8"></path></svg></div>
+<div style="display:flex;flex-direction:column;flex:1;min-width:0">
+<span style="font-weight:700;font-size:16px">FinHome</span>
+<span style="font-size:12px;color:#5B6660;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{screenTitle}}</span>
+</div>
+<span style="font-size:11px;font-weight:600;color:#5B6660;background:#E6EBE7;padding:4px 8px;border-radius:6px">DATA CONTOH</span>
+</header>
+
+<sc-if value="{{showSub}}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;flex-direction:column;gap:8px;padding:10px 0;background:#FFFFFF;border-bottom:1px solid #E2E7E3">
+<sc-if value="{{isBiz}}" hint-placeholder-val="{{ false }}">
+<div class="hs" style="display:flex;gap:4px;margin:0 16px;background:#E6EBE7;padding:4px;border-radius:12px;overflow-x:auto">
+<sc-for list="{{bizTabs}}" as="t" hint-placeholder-count="2"><button onClick="{{t.pick}}" style="{{t.style}}">{{t.label}}</button></sc-for>
+</div>
+</sc-if>
+<div class="hs" style="display:flex;gap:6px;overflow-x:auto;padding:0 16px">
+<sc-for list="{{subTabs}}" as="t" hint-placeholder-count="4"><button onClick="{{t.pick}}" style="{{t.style}}">{{t.label}}</button></sc-for>
+</div>
+</div>
+</sc-if>
+
+<main style="flex:1;overflow-y:auto;padding:14px 16px 20px;display:flex;flex-direction:column;gap:12px">
+
+<sc-if value="{{isHome}}" hint-placeholder-val="{{ true }}">
+<div style="display:flex;flex-direction:column;gap:12px">
+<section style="background:#1F6B4F;color:#FFFFFF;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><span style="font-size:14px;font-weight:600">{{dayLabel}}</span></div>
+<button onClick="{{toggleReveal}}" aria-label="{{revealAria}}" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;background:#2A7A5C;border:none;border-radius:12px;padding:12px;color:#FFFFFF;text-align:left">
+<div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:12px;color:#E6F2EC">Total kas &amp; bank</span><b style="font-size:18px;font-variant-numeric:tabular-nums;white-space:nowrap">{{kasL}}</b></div>
+<div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:12px;color:#E6F2EC">Kekayaan bersih</span><b style="font-size:18px;font-variant-numeric:tabular-nums;white-space:nowrap">{{nwL}}</b></div>
+</button>
+</section>
+<div style="display:flex;gap:6px"><sc-for list="{{homePers}}" as="p" hint-placeholder-count="2"><button onClick="{{p.pick}}" style="{{p.style}}">{{p.label}}</button></sc-for></div>
+<h2 style="margin:4px 0 0;font-size:13px;font-weight:600;color:#5B6660">Arus kas konsolidasi</h2>
+<div style="background:#FFFFFF;border:1px solid #E2E7E3;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:12px">
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
+<div style="display:flex;flex-direction:column"><span style="font-size:12px;color:#5B6660">Kas masuk</span><b style="color:#1F6B4F">{{cf.inL}}</b></div>
+<div style="display:flex;flex-direction:column"><span style="font-size:12px;color:#5B6660">Kas keluar</span><b style="color:#B35A12">{{cf.outL}}</b></div>
+<div style="display:flex;flex-direction:column"><span style="font-size:12px;color:#5B6660">Arus kas bersih</span><b>{{cf.netL}}</b></div>
+</div>
+<div style="display:flex;align-items:flex-end;gap:14px;height:104px;border-bottom:1px solid #E2E7E3">
+<sc-for list="{{bars}}" as="b" hint-placeholder-count="4"><div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><div style="display:flex;align-items:flex-end;gap:3px;height:80px"><div style="{{b.inStyle}}"></div><div style="{{b.outStyle}}"></div></div><span style="font-size:11px;color:#5B6660;padding-bottom:4px">{{b.m}}</span></div></sc-for>
+</div>
+<div style="display:flex;gap:14px;font-size:11px;color:#5B6660"><span style="display:flex;align-items:center;gap:5px"><span style="width:10px;height:10px;border-radius:2px;background:#1F6B4F"></span>Masuk</span><span style="display:flex;align-items:center;gap:5px"><span style="width:10px;height:10px;border-radius:2px;background:#D9822B"></span>Keluar</span><span>(juta Rp, Jan–Apr 2027)</span></div>
+<div style="display:flex;flex-direction:column">
+<div style="display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr;gap:4px;font-size:11px;color:#5B6660;padding-bottom:4px"><span>Entitas</span><span style="text-align:right">Masuk</span><span style="text-align:right">Keluar</span><span style="text-align:right">Bersih</span></div>
+<sc-for list="{{cf.rows}}" as="r" hint-placeholder-count="3"><div style="display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr;gap:4px;font-size:12px;padding:6px 0;border-top:1px solid #EEF1EF;font-variant-numeric:tabular-nums"><span style="font-weight:600">{{r.name}}</span><span style="text-align:right">{{r.inL}}</span><span style="text-align:right">{{r.outL}}</span><span style="text-align:right;font-weight:600">{{r.netL}}</span></div></sc-for>
+</div>
+<span style="font-size:11px;color:#5B6660">{{cf.note}}</span>
+</div>
+<h2 style="margin:4px 0 0;font-size:13px;font-weight:600;color:#5B6660">Laba-rugi bisnis</h2>
+<div style="background:#FFFFFF;border:1px solid #E2E7E3;border-radius:14px;padding:4px 14px">
+<sc-for list="{{pl}}" as="r" hint-placeholder-count="3">
+<button onClick="{{r.go}}" style="{{r.style}}">
+<div style="display:flex;justify-content:space-between;width:100%"><b>{{r.name}}</b><b style="color:#1F6B4F">{{r.labaL}}</b></div>
+<div style="display:flex;justify-content:space-between;width:100%;font-size:12px;color:#5B6660"><span>Pendapatan {{r.pendL}}</span><span>Biaya {{r.bebanL}}</span><span>Margin {{r.margin}}</span></div>
+</button>
+</sc-for>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{showForm}}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;flex-direction:column;gap:12px">
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px">
+<sc-for list="{{form.types}}" as="p" hint-placeholder-count="4"><button onClick="{{p.pick}}" style="{{p.style}}">{{p.label}}</button></sc-for>
+</div>
+<div style="background:#FFFFFF;border:1px solid #E2E7E3;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:12px">
+<label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:#5B6660">Nominal (Rp)<input inputMode="numeric" placeholder="0" value="{{form.amt}}" onChange="{{form.setAmt}}" style="height:48px;border:1px solid #CBD3CE;border-radius:10px;padding:0 12px;font-size:20px;font-weight:700;font-family:inherit;color:#15211C"></label>
+<div style="display:flex;flex-direction:column;gap:6px"><span style="font-size:12px;color:#5B6660">{{form.catLabel}}</span>
+<button onClick="{{form.cat.toggle}}" aria-haspopup="listbox" aria-expanded="{{form.cat.exp}}" style="{{form.cat.btnStyle}}"><span style="display:flex;flex-direction:column;gap:1px;min-width:0;text-align:left"><span style="font-size:11px;color:#5B6660;font-variant-numeric:tabular-nums">{{form.cat.code}}</span><b style="font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{form.cat.name}}</b></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5B6660" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="{{form.cat.chev}}"><path d="m6 9 6 6 6-6"></path></svg></button>
+<sc-if value="{{form.cat.open}}" hint-placeholder-val="{{ false }}"><div role="listbox" style="max-height:264px;overflow-y:auto;border:1px solid #CBD3CE;border-radius:10px;background:#FFFFFF">
+<sc-for list="{{form.cat.items}}" as="o" hint-placeholder-count="5"><sc-if value="{{o.head}}" hint-placeholder-val="{{ false }}"><div style="padding:8px 12px 4px;font-size:11px;font-weight:700;letter-spacing:.04em;color:#5B6660;background:#F4F6F3">{{o.label}}</div></sc-if><sc-if value="{{o.opt}}" hint-placeholder-val="{{ true }}"><button role="option" aria-selected="{{o.sel}}" onClick="{{o.pick}}" style="{{o.style}}"><span style="flex:none;width:68px;font-size:12px;color:#5B6660;font-variant-numeric:tabular-nums">{{o.code}}</span><span>{{o.label}}</span></button></sc-if></sc-for>
+</div></sc-if></div>
+<sc-if value="{{form.hasExtra}}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-direction:column;gap:6px"><span style="font-size:12px;color:#5B6660">Musim &amp; petak</span>
+<div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{form.extras}}" as="c" hint-placeholder-count="3"><button onClick="{{c.pick}}" style="{{c.style}}">{{c.label}}</button></sc-for></div></div></sc-if>
+<div style="display:flex;flex-direction:column;gap:6px"><span style="font-size:12px;color:#5B6660">{{form.accLabel}}</span>
+<button onClick="{{form.acc.toggle}}" aria-haspopup="listbox" aria-expanded="{{form.acc.exp}}" style="{{form.acc.btnStyle}}"><span style="display:flex;flex-direction:column;gap:1px;min-width:0;text-align:left"><span style="font-size:11px;color:#5B6660;font-variant-numeric:tabular-nums">{{form.acc.code}}</span><b style="font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{form.acc.name}}</b></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5B6660" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="{{form.acc.chev}}"><path d="m6 9 6 6 6-6"></path></svg></button>
+<sc-if value="{{form.acc.open}}" hint-placeholder-val="{{ false }}"><div role="listbox" style="max-height:264px;overflow-y:auto;border:1px solid #CBD3CE;border-radius:10px;background:#FFFFFF">
+<sc-for list="{{form.acc.items}}" as="o" hint-placeholder-count="5"><sc-if value="{{o.head}}" hint-placeholder-val="{{ false }}"><div style="padding:8px 12px 4px;font-size:11px;font-weight:700;letter-spacing:.04em;color:#5B6660;background:#F4F6F3">{{o.label}}</div></sc-if><sc-if value="{{o.opt}}" hint-placeholder-val="{{ true }}"><button role="option" aria-selected="{{o.sel}}" onClick="{{o.pick}}" style="{{o.style}}"><span style="flex:none;width:68px;font-size:12px;color:#5B6660;font-variant-numeric:tabular-nums">{{o.code}}</span><span>{{o.label}}</span></button></sc-if></sc-for>
+</div></sc-if></div>
+<label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:#5B6660">Catatan<input value="{{form.note}}" onChange="{{form.setNote}}" placeholder="opsional" style="height:44px;border:1px solid #CBD3CE;border-radius:10px;padding:0 12px;font-size:14px;font-family:inherit;color:#15211C"></label>
+<div style="display:flex;gap:8px;font-size:12px;color:#5B6660;background:#F4F6F3;border-radius:10px;padding:8px 10px"><span style="font-weight:600;color:#15211C">Jurnal:</span><span>{{form.journal}}</span></div>
+</div>
+<button onClick="{{form.save}}" style="height:50px;border:none;border-radius:12px;background:#1F6B4F;color:#FFFFFF;font-size:15px;font-weight:600">Simpan transaksi</button>
+<h2 style="margin:4px 0 0;font-size:13px;font-weight:600;color:#5B6660">Transaksi terakhir</h2>
+<div style="background:#FFFFFF;border:1px solid #E2E7E3;border-radius:14px;padding:0 14px">
+<sc-if value="{{form.noRecent}}" hint-placeholder-val="{{ false }}"><span style="display:block;padding:14px 0;font-size:13px;color:#5B6660">Belum ada transaksi.</span></sc-if>
+<sc-for list="{{form.recent}}" as="r" hint-placeholder-count="4"><div style="display:flex;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid #EEF1EF"><div style="display:flex;flex-direction:column;min-width:0"><span style="font-weight:600;font-size:13px">{{r.t}}</span><span style="font-size:12px;color:#5B6660">{{r.d}} · {{r.acc}}</span></div><span style="{{r.amtStyle}}">{{r.amtL}}</span></div></sc-for>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{showRep}}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;flex-direction:column;gap:10px">
+<sc-if value="{{hasRepPers}}" hint-placeholder-val="{{ false }}">
+<div class="hs" style="display:flex;gap:6px;overflow-x:auto"><sc-for list="{{repPers}}" as="t" hint-placeholder-count="3"><button onClick="{{t.pick}}" style="{{t.style}}">{{t.label}}</button></sc-for></div>
+</sc-if>
+<div style="background:#FFFFFF;border:1px solid #E2E7E3;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;flex-direction:column;gap:2px"><b style="font-size:15px">{{rep.title}}</b><span style="font-size:12px;color:#5B6660">{{rep.sub}}</span></div>
+<sc-for list="{{rep.groups}}" as="g" hint-placeholder-count="2">
+<div style="display:flex;flex-direction:column">
+<span style="font-size:11px;font-weight:700;letter-spacing:.04em;color:#5B6660;padding-bottom:4px">{{g.title}}</span>
+<sc-for list="{{g.rows}}" as="row" hint-placeholder-count="3"><div style="display:flex;justify-content:space-between;gap:8px;padding:5px 0;font-size:13px"><span>{{row.label}}</span><span style="font-variant-numeric:tabular-nums;white-space:nowrap">{{row.val}}</span></div></sc-for>
+<div style="display:flex;justify-content:space-between;padding:6px 0;border-top:1px solid #E2E7E3;font-weight:600;font-size:13px"><span>{{g.totalLabel}}</span><span style="font-variant-numeric:tabular-nums;white-space:nowrap">{{g.total}}</span></div>
+</div>
+</sc-for>
+<div style="display:flex;justify-content:space-between;gap:8px;padding:10px 12px;background:#E3F0EA;border-radius:10px;font-weight:700;color:#174F3A"><span>{{rep.bottomLabel}}</span><span style="font-variant-numeric:tabular-nums;white-space:nowrap">{{rep.bottom}}</span></div>
+<span style="font-size:12px;color:#5B6660">{{rep.note}}</span>
+</div>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
+<button onClick="{{actPdf}}" style="height:48px;border:none;border-radius:12px;background:#1F6B4F;color:#FFFFFF;font-weight:600">Unduh PDF</button>
+<button onClick="{{actShare}}" style="height:48px;border:1px solid #1F6B4F;border-radius:12px;background:#FFFFFF;color:#1F6B4F;font-weight:600">Bagikan WA</button>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{showFlow}}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;flex-direction:column;gap:12px">
+<div style="background:#FFFFFF;border:1px solid #E2E7E3;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px">
+<b style="font-size:15px">{{flow.title}}</b>
+<span style="font-size:12px;color:#5B6660">{{flow.opening}}</span>
+<div style="display:grid;grid-template-columns:0.8fr 1fr 1fr 1.1fr;gap:4px;font-size:11px;color:#5B6660;padding-top:4px"><span>Bulan</span><span style="text-align:right">Masuk</span><span style="text-align:right">Keluar</span><span style="text-align:right">Saldo akhir</span></div>
+<sc-for list="{{flow.rows}}" as="r" hint-placeholder-count="4"><div style="display:grid;grid-template-columns:0.8fr 1fr 1fr 1.1fr;gap:4px;font-size:12px;padding:7px 0;border-top:1px solid #EEF1EF;font-variant-numeric:tabular-nums"><span style="font-weight:600">{{r.m}}</span><span style="text-align:right;color:#1F6B4F">{{r.inL}}</span><span style="text-align:right;color:#B35A12">{{r.outL}}</span><span style="text-align:right;font-weight:600">{{r.balL}}</span></div></sc-for>
+<div style="display:grid;grid-template-columns:0.8fr 1fr 1fr 1.1fr;gap:4px;font-size:12px;padding:8px 0;border-top:1px solid #CBD3CE;font-weight:700;font-variant-numeric:tabular-nums"><span>Total</span><span style="text-align:right">{{flow.inL}}</span><span style="text-align:right">{{flow.outL}}</span><span style="text-align:right">{{flow.endL}}</span></div>
+</div>
+<div style="background:#FFFFFF;border:1px solid #E2E7E3;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px">
+<b style="font-size:14px">Menurut aktivitas</b>
+<sc-for list="{{flow.acts}}" as="g" hint-placeholder-count="2">
+<div style="display:flex;flex-direction:column">
+<span style="font-size:11px;font-weight:700;letter-spacing:.04em;color:#5B6660;padding-bottom:4px">{{g.title}}</span>
+<sc-for list="{{g.rows}}" as="row" hint-placeholder-count="2"><div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;font-size:13px"><span>{{row.label}}</span><span style="font-variant-numeric:tabular-nums;white-space:nowrap">{{row.val}}</span></div></sc-for>
+</div>
+</sc-for>
+<div style="display:flex;justify-content:space-between;padding:10px 12px;background:#E3F0EA;border-radius:10px;font-weight:700;color:#174F3A"><span>Kenaikan kas bersih</span><span>{{flow.netL}}</span></div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{showMusim}}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;flex-direction:column;gap:10px">
+<sc-for list="{{musim}}" as="m" hint-placeholder-count="2">
+<div style="background:#FFFFFF;border:1px solid #E2E7E3;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;justify-content:space-between;align-items:center"><b>{{m.name}}</b><span style="{{m.chip}}">{{m.status}}</span></div>
+<span style="font-size:12px;color:#5B6660">{{m.info}}</span>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;font-size:12px"><div style="display:flex;flex-direction:column"><span style="color:#5B6660">{{m.k1}}</span><b>{{m.v1}}</b></div><div style="display:flex;flex-direction:column"><span style="color:#5B6660">{{m.k2}}</span><b>{{m.v2}}</b></div><div style="display:flex;flex-direction:column"><span style="color:#5B6660">{{m.k3}}</span><b style="color:#1F6B4F">{{m.v3}}</b></div></div>
+<button onClick="{{m.go}}" style="align-self:flex-start;height:36px;padding:0 12px;border:1px solid #1F6B4F;border-radius:10px;background:#FFFFFF;color:#1F6B4F;font-size:12px;font-weight:600">Lihat laba-rugi musim</button>
+</div>
+</sc-for>
+<button onClick="{{actAddMusim}}" style="height:48px;border:1px dashed #1F6B4F;border-radius:12px;background:#FFFFFF;color:#1F6B4F;font-weight:600">+ Tambah musim</button>
+</div>
+</sc-if>
+
+<sc-if value="{{showPanel}}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;flex-direction:column;gap:12px">
+<span style="font-size:12px;color:#5B6660;line-height:1.5">{{panel.intro}}</span>
+<sc-if value="{{hasOpts}}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-direction:column;gap:6px"><span style="font-size:12px;font-weight:600">{{panel.optLabel}}</span><div class="hs" style="display:flex;gap:6px;overflow-x:auto"><sc-for list="{{panel.opts}}" as="o" hint-placeholder-count="3"><button onClick="{{o.pick}}" style="{{o.style}}">{{o.label}}</button></sc-for></div></div></sc-if>
+<sc-for list="{{panel.cards}}" as="m" hint-placeholder-count="2">
+<div style="background:#FFFFFF;border:1px solid #E2E7E3;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>{{m.name}}</b><span style="{{m.chip}}">{{m.status}}</span></div>
+<span style="font-size:12px;color:#5B6660;line-height:1.45">{{m.info}}</span>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;font-size:12px"><div style="display:flex;flex-direction:column"><span style="color:#5B6660">{{m.k1}}</span><b>{{m.v1}}</b></div><div style="display:flex;flex-direction:column"><span style="color:#5B6660">{{m.k2}}</span><b>{{m.v2}}</b></div><div style="display:flex;flex-direction:column"><span style="color:#5B6660">{{m.k3}}</span><b style="color:#1F6B4F">{{m.v3}}</b></div></div>
+<sc-if value="{{m.hasBar}}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-direction:column;gap:4px"><div style="height:6px;border-radius:3px;background:#E2E7E3;overflow:hidden"><div style="{{m.barStyle}}"></div></div><span style="font-size:11px;color:#5B6660">{{m.barLabel}}</span></div></sc-if>
+<sc-if value="{{m.hasGo}}" hint-placeholder-val="{{ false }}"><button onClick="{{m.go}}" style="align-self:flex-start;height:36px;padding:0 12px;border:1px solid #1F6B4F;border-radius:10px;background:#FFFFFF;color:#1F6B4F;font-size:12px;font-weight:600">{{m.goLabel}}</button></sc-if>
+</div>
+</sc-for>
+<sc-for list="{{panel.secs}}" as="g" hint-placeholder-count="1">
+<div style="display:flex;flex-direction:column;gap:6px"><span style="font-size:11px;font-weight:700;letter-spacing:.04em;color:#5B6660">{{g.title}}</span>
+<div style="background:#FFFFFF;border:1px solid #E2E7E3;border-radius:14px;padding:0 14px">
+<sc-for list="{{g.rows}}" as="r" hint-placeholder-count="3"><div style="{{r.rowStyle}}"><span style="display:flex;flex-direction:column;gap:2px;min-width:0;text-align:left"><span style="font-size:13px;font-weight:600">{{r.a}}</span><span style="font-size:12px;color:#5B6660">{{r.b}}</span></span><span style="{{r.vStyle}}">{{r.v}}</span></div></sc-for>
+</div></div>
+</sc-for>
+<span style="font-size:12px;color:#5B6660;line-height:1.5">{{panel.note}}</span>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px"><sc-for list="{{panel.btns}}" as="b" hint-placeholder-count="2"><button onClick="{{b.pick}}" style="{{b.style}}">{{b.label}}</button></sc-for></div>
+</div>
+</sc-if>
+
+<sc-if value="{{showPetak}}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;flex-direction:column;gap:10px">
+<sc-for list="{{petak}}" as="p" hint-placeholder-count="3">
+<div style="background:#FFFFFF;border:1px solid #E2E7E3;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:6px">
+<div style="display:flex;justify-content:space-between;align-items:center"><b>{{p.name}}</b><span style="{{p.chip}}">{{p.status}}</span></div>
+<span style="font-size:12px;color:#5B6660">{{p.info}}</span>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;font-size:12px;padding-top:4px"><div style="display:flex;flex-direction:column"><span style="color:#5B6660">{{p.k1}}</span><b>{{p.v1}}</b></div><div style="display:flex;flex-direction:column"><span style="color:#5B6660">{{p.k2}}</span><b>{{p.v2}}</b></div><div style="display:flex;flex-direction:column"><span style="color:#5B6660">{{p.k3}}</span><b style="color:#1F6B4F">{{p.v3}}</b></div></div>
+</div>
+</sc-for>
+<button onClick="{{actAddPetak}}" style="height:48px;border:1px dashed #1F6B4F;border-radius:12px;background:#FFFFFF;color:#1F6B4F;font-weight:600">+ Tambah petak</button>
+</div>
+</sc-if>
+
+<sc-if value="{{showProses}}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;flex-direction:column;gap:12px">
+<div class="hs" style="display:flex;gap:6px;overflow-x:auto;margin:0 -16px;padding:0 16px">
+<sc-for list="{{stageChips}}" as="s" hint-placeholder-count="7"><button onClick="{{s.pick}}" style="{{s.style}}"><span>{{s.label}}</span><b style="{{s.countStyle}}">{{s.count}}</b></button></sc-for>
+</div>
+<sc-if value="{{showStageList}}" hint-placeholder-val="{{ true }}">
+<div style="display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#5B6660"><span>{{stageInfo}}</span><span>Selesai hari ini: <b style="color:#15211C">{{doneCount}}</b></span></div>
+<sc-if value="{{noOrders}}" hint-placeholder-val="{{ false }}"><div style="background:#FFFFFF;border:1px solid #E2E7E3;border-radius:14px;padding:16px;font-size:13px;color:#5B6660">Tidak ada order di tahap ini.</div></sc-if>
+<sc-for list="{{orders}}" as="o" hint-placeholder-count="4">
+<div style="background:#FFFFFF;border:1px solid #E2E7E3;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div style="display:flex;flex-direction:column;min-width:0"><b>{{o.cust}}</b><span style="font-size:12px;color:#5B6660">{{o.no}} · {{o.desc}}</span></div><span style="{{o.chip}}">{{o.stageLabel}}</span></div>
+<div style="display:flex;gap:3px"><sc-for list="{{o.segs}}" as="sg" hint-placeholder-count="7"><span style="{{sg}}"></span></sc-for></div>
+<div style="display:flex;gap:6px;align-items:center;justify-content:space-between"><span style="font-weight:600;font-size:13px">{{o.totalLabel}} <span style="{{o.payStyle}}">· {{o.payLabel}}</span></span>
+<div style="display:flex;gap:6px">
+<sc-if value="{{o.canWa}}" hint-placeholder-val="{{ false }}"><button onClick="{{o.wa}}" style="height:36px;padding:0 10px;border:1px solid #1F6B4F;border-radius:10px;background:#FFFFFF;color:#1F6B4F;font-size:12px;font-weight:600">WA</button></sc-if>
+<button onClick="{{o.next}}" style="height:36px;padding:0 10px;border:none;border-radius:10px;background:#1F6B4F;color:#FFFFFF;font-size:12px;font-weight:600">{{o.nextLabel}}</button>
+</div></div>
+</div>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{showNota}}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;flex-direction:column;gap:12px">
+<div style="background:#FFFFFF;border:1px solid #E2E7E3;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px">
+<label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:#5B6660">Nama pelanggan<input value="{{cust}}" onChange="{{setCust}}" style="height:44px;border:1px solid #CBD3CE;border-radius:10px;padding:0 12px;font-size:14px;font-family:inherit;color:#15211C"></label>
+<label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:#5B6660">No. WhatsApp<input value="{{phone}}" onChange="{{setPhone}}" style="height:44px;border:1px solid #CBD3CE;border-radius:10px;padding:0 12px;font-size:14px;font-family:inherit;color:#15211C"></label>
+</div>
+<div style="background:#FFFFFF;border:1px solid #E2E7E3;border-radius:14px;padding:6px 14px">
+<span style="display:block;font-size:12px;color:#5B6660;padding:6px 0 2px">Hasil timbang / jumlah</span>
+<sc-for list="{{services}}" as="s" hint-placeholder-count="4">
+<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #EEF1EF">
+<div style="display:flex;flex-direction:column"><span style="font-weight:600">{{s.name}}</span><span style="font-size:12px;color:#5B6660">{{s.priceLabel}}</span></div>
+<div style="display:flex;align-items:center;gap:6px">
+<button onClick="{{s.dec}}" aria-label="Kurangi" style="width:36px;height:36px;border-radius:10px;border:1px solid #CBD3CE;background:#FFFFFF;font-size:18px;color:#15211C">−</button>
+<span style="min-width:52px;text-align:center;font-weight:600">{{s.qtyLabel}}</span>
+<button onClick="{{s.inc}}" aria-label="Tambah" style="width:36px;height:36px;border-radius:10px;border:1px solid #1F6B4F;background:#E3F0EA;font-size:18px;color:#1F6B4F">+</button>
+</div>
+</div>
+</sc-for>
+<div style="display:flex;justify-content:space-between;padding:12px 0 8px;font-size:16px"><b>Total</b><b>{{totalLabel}}</b></div>
+</div>
+<div style="display:flex;flex-direction:column;gap:6px"><span style="font-size:12px;color:#5B6660">Pembayaran</span>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px"><sc-for list="{{pays}}" as="p" hint-placeholder-count="3"><button onClick="{{p.pick}}" style="{{p.style}}">{{p.label}}</button></sc-for></div></div>
+<button onClick="{{saveNota}}" style="height:50px;border:none;border-radius:12px;background:#1F6B4F;color:#FFFFFF;font-size:15px;font-weight:600">Simpan nota → Antri</button>
+</div>
+</sc-if>
+
+<sc-if value="{{showReceipt}}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;flex-direction:column;gap:12px">
+<div style="background:#FFFFFF;border:1px dashed #9AA59F;border-radius:6px;padding:16px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;display:flex;flex-direction:column;gap:4px">
+<b style="text-align:center;font-size:14px">[NAMA LAUNDRY]</b>
+<span style="text-align:center;color:#5B6660">[Alamat · No. HP]</span>
+<span style="border-top:1px dashed #9AA59F;margin:6px 0"></span>
+<span>No: {{lastNo}} · 30/04/2027 10:12</span>
+<span>Pelanggan: {{cust}}</span>
+<span style="border-top:1px dashed #9AA59F;margin:6px 0"></span>
+<sc-for list="{{lines}}" as="l" hint-placeholder-count="2"><div style="display:flex;justify-content:space-between;gap:8px"><span>{{l.text}}</span><span>{{l.sub}}</span></div></sc-for>
+<span style="border-top:1px dashed #9AA59F;margin:6px 0"></span>
+<div style="display:flex;justify-content:space-between"><b>TOTAL</b><b>{{totalLabel}}</b></div>
+<span>Status bayar: {{payLabel}}</span>
+<span>Estimasi selesai: 02/05/2027</span>
+</div>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
+<button onClick="{{actPrint}}" style="height:48px;border:1px solid #1F6B4F;border-radius:12px;background:#FFFFFF;color:#1F6B4F;font-weight:600">Cetak Bluetooth</button>
+<button onClick="{{actWa}}" style="height:48px;border:none;border-radius:12px;background:#1F6B4F;color:#FFFFFF;font-weight:600">Kirim WhatsApp</button>
+</div>
+<button onClick="{{backToProses}}" style="height:44px;border:none;background:transparent;color:#1F6B4F;font-weight:600">Kembali ke proses</button>
+</div>
+</sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{showReview}}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;flex-direction:column;gap:12px">
+<div style="background:#FFFFFF;border:1px solid #E2E7E3;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px">
+<b>Durasi rata-rata per tahap · minggu ini</b>
+<sc-for list="{{durations}}" as="d" hint-placeholder-count="6"><div style="display:grid;grid-template-columns:64px 1fr 56px;gap:8px;align-items:center;font-size:12px"><span>{{d.s}}</span><div style="height:8px;background:#E6EBE7;border-radius:4px;overflow:hidden"><div style="{{d.bar}}"></div></div><span style="text-align:right;font-weight:600">{{d.v}}</span></div></sc-for>
+<span style="font-size:12px;color:#9A4F0F">2 order melewati estimasi selesai (LD-0408, LD-0410): tertahan di Jemur karena hujan.</span>
+</div>
+<div style="background:#FFFFFF;border:1px solid #E2E7E3;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:6px">
+<b>Persetujuan input karyawan</b>
+<span style="font-size:12px;color:#5B6660">Senin 26 – Jumat 30 April 2027 · diinput oleh Andi (operator)</span>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;font-size:12px;margin-top:4px"><div style="display:flex;flex-direction:column"><span style="color:#5B6660">Masuk</span><b style="color:#1F6B4F;white-space:nowrap">Rp 328.000</b></div><div style="display:flex;flex-direction:column"><span style="color:#5B6660">Keluar</span><b style="color:#A33A2B;white-space:nowrap">Rp 1.472.000</b></div><div style="display:flex;flex-direction:column"><span style="color:#5B6660">Belum ditinjau</span><b>{{pendingCount}}</b></div></div>
+</div>
+<div style="display:flex;gap:8px">
+<button onClick="{{selectAll}}" style="flex:1;height:44px;border:1px solid #CBD3CE;border-radius:12px;background:#FFFFFF;color:#15211C;font-weight:600;font-size:13px">Pilih semua</button>
+<button onClick="{{flagChecked}}" style="flex:1;height:44px;border:1px solid #A33A2B;border-radius:12px;background:#FFFFFF;color:#A33A2B;font-weight:600;font-size:13px">Bermasalah</button>
+<button onClick="{{approveChecked}}" style="flex:1.3;height:44px;border:none;border-radius:12px;background:#1F6B4F;color:#FFFFFF;font-weight:600;font-size:13px">Setujui ({{checkedCount}})</button>
+</div>
+<div style="background:#FFFFFF;border:1px solid #E2E7E3;border-radius:14px;padding:0 14px">
+<sc-for list="{{review}}" as="r" hint-placeholder-count="6">
+<label style="display:flex;gap:10px;align-items:flex-start;padding:12px 0;border-bottom:1px solid #EEF1EF">
+<input type="checkbox" checked="{{r.isChecked}}" disabled="{{r.locked}}" onChange="{{r.toggle}}" style="width:20px;height:20px;margin:2px 0 0;accent-color:#1F6B4F">
+<div style="flex:1;display:flex;flex-direction:column;gap:3px;min-width:0">
+<div style="display:flex;justify-content:space-between;gap:8px"><span style="font-weight:600">{{r.desc}}</span><span style="{{r.amtStyle}}">{{r.amtLabel}}</span></div>
+<span style="font-size:12px;color:#5B6660">{{r.date}} · {{r.who}}{{r.note}}</span>
+<span style="{{r.chip}}">{{r.statusLabel}}</span>
+</div>
+</label>
+</sc-for>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{showAkun}}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;flex-direction:column;gap:12px">
+<div style="background:#FFFFFF;border:1px solid #E2E7E3;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:6px">
+<b style="font-size:14px">Matriks akses</b>
+<span style="font-size:12px;color:#5B6660">Ketuk sel untuk mengganti: RW (baca-tulis) → R (lihat saja) → No (tidak ada akses). Admin selalu RW.</span>
+<div style="display:flex;gap:4px;align-items:flex-end;padding-top:6px;border-bottom:1px solid #E2E7E3;padding-bottom:6px"><span style="flex:1;font-size:11px;color:#5B6660">Fitur</span><sc-for list="{{mxHead}}" as="h" hint-placeholder-count="4"><span style="{{h.style}}">{{h.name}}</span></sc-for></div>
+<sc-for list="{{mxRows}}" as="r" hint-placeholder-count="10">
+<div style="display:flex;gap:4px;align-items:center;padding:4px 0;border-bottom:1px solid #F1F3F1">
+<div style="flex:1;display:flex;flex-direction:column;min-width:0"><span style="font-size:10px;font-weight:700;color:#5B6660;letter-spacing:.03em">{{r.grp}}</span><span style="font-size:12px">{{r.name}}</span></div>
+<sc-for list="{{r.cells}}" as="c" hint-placeholder-count="4"><button onClick="{{c.pick}}" aria-label="{{c.aria}}" style="{{c.style}}">{{c.v}}</button></sc-for>
+</div>
+</sc-for>
+</div>
+<sc-if value="{{showAddUser}}" hint-placeholder-val="{{ false }}">
+<div style="background:#FFFFFF;border:1px solid #1F6B4F;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px">
+<b>Tambah pengguna</b>
+<label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:#5B6660">Nama<input value="{{nu.name}}" onChange="{{nu.setName}}" placeholder="mis. Budi" style="height:44px;border:1px solid #CBD3CE;border-radius:10px;padding:0 12px;font-size:14px;font-family:inherit;color:#15211C"></label>
+<label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:#5B6660">Email Gmail<input value="{{nu.email}}" onChange="{{nu.setEmail}}" placeholder="nama@gmail.com" style="height:44px;border:1px solid #CBD3CE;border-radius:10px;padding:0 12px;font-size:14px;font-family:inherit;color:#15211C"></label>
+<div style="display:flex;flex-direction:column;gap:6px"><span style="font-size:12px;color:#5B6660">Template akses awal (bisa diubah di matriks)</span>
+<div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{nu.tpls}}" as="t" hint-placeholder-count="4"><button onClick="{{t.pick}}" style="{{t.style}}">{{t.label}}</button></sc-for></div></div>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
+<button onClick="{{nu.cancel}}" style="height:44px;border:1px solid #CBD3CE;border-radius:12px;background:#FFFFFF;color:#15211C;font-weight:600">Batal</button>
+<button onClick="{{nu.save}}" style="height:44px;border:none;border-radius:12px;background:#1F6B4F;color:#FFFFFF;font-weight:600">Simpan</button>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{hideAddUser}}" hint-placeholder-val="{{ true }}"><button onClick="{{openAddUser}}" style="height:48px;border:1px dashed #1F6B4F;border-radius:12px;background:#FFFFFF;color:#1F6B4F;font-weight:600">+ Tambah pengguna</button></sc-if>
+<h2 style="margin:4px 0 0;font-size:13px;font-weight:600;color:#5B6660">Daftar pengguna</h2>
+<div style="background:#FFFFFF;border:1px solid #E2E7E3;border-radius:14px;padding:0 14px">
+<sc-for list="{{users}}" as="u" hint-placeholder-count="4">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid #EEF1EF">
+<div style="display:flex;flex-direction:column;min-width:0"><b style="font-size:13px">{{u.name}} <span style="{{u.chip}}">{{u.role}}</span></b><span style="font-size:12px;color:#5B6660">{{u.email}}</span></div>
+<sc-if value="{{u.canToggle}}" hint-placeholder-val="{{ true }}"><button onClick="{{u.toggle}}" style="{{u.btnStyle}}">{{u.btnLabel}}</button></sc-if>
+</div>
+</sc-for>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{showCoa}}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;flex-direction:column;gap:10px">
+<div class="hs" style="display:flex;gap:4px;background:#E6EBE7;padding:4px;border-radius:12px;overflow-x:auto">
+<sc-for list="{{coaEnts}}" as="t" hint-placeholder-count="3"><button onClick="{{t.pick}}" style="{{t.style}}">{{t.label}}</button></sc-for>
+</div>
+<span style="font-size:12px;color:#5B6660">{{coaInfo}}</span>
+<div style="background:#FFFFFF;border:1px solid #1F6B4F;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px">
+<b>Tambah akun · {{coaEntName}}</b>
+<div style="display:flex;flex-direction:column;gap:6px"><span style="font-size:12px;color:#5B6660">Kelompok</span>
+<div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{coaGroups}}" as="g" hint-placeholder-count="6"><button onClick="{{g.pick}}" style="{{g.style}}">{{g.label}}</button></sc-for></div></div>
+<label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:#5B6660">Nama akun<input value="{{coaName}}" onChange="{{setCoaName}}" placeholder="mis. Bank Mandiri" style="height:44px;border:1px solid #CBD3CE;border-radius:10px;padding:0 12px;font-size:14px;font-family:inherit;color:#15211C"></label>
+<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span style="font-size:12px;color:#5B6660">Kode otomatis: <b style="color:#15211C">{{coaNext}}</b></span><button onClick="{{addCoa}}" style="height:40px;padding:0 16px;border:none;border-radius:10px;background:#1F6B4F;color:#FFFFFF;font-weight:600">Tambah</button></div>
+</div>
+<div style="background:#FFFFFF;border:1px solid #E2E7E3;border-radius:14px;padding:4px 14px 10px">
+<sc-for list="{{coa}}" as="a" hint-placeholder-count="12"><div style="{{a.rowStyle}}"><span style="{{a.codeStyle}}">{{a.code}}</span><span style="flex:1">{{a.name}}</span><span style="{{a.newStyle}}">{{a.tag}}</span></div></sc-for>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{showBisnis}}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;flex-direction:column;gap:10px">
+<div style="background:#FFFFFF;border:1px solid #E2E7E3;border-radius:14px;padding:0 14px">
+<sc-for list="{{entList}}" as="e" hint-placeholder-count="3"><div style="display:flex;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid #EEF1EF"><span style="min-width:40px;height:28px;border-radius:8px;background:#E3F0EA;color:#174F3A;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center">{{e.code}}</span><div style="display:flex;flex-direction:column;min-width:0"><b style="font-size:13px">{{e.name}}</b><span style="font-size:12px;color:#5B6660">{{e.desc}}</span></div></div></sc-for>
+</div>
+<div style="background:#FFFFFF;border:1px solid #1F6B4F;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px">
+<b>Tambah bisnis baru (dari HP)</b>
+<label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:#5B6660">Nama bisnis<input value="{{nb.name}}" onChange="{{nb.setName}}" placeholder="mis. Kos-kosan" style="height:44px;border:1px solid #CBD3CE;border-radius:10px;padding:0 12px;font-size:14px;font-family:inherit;color:#15211C"></label>
+<label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:#5B6660">Kode entitas (2 angka, awalan semua kode COA)<input inputMode="numeric" value="{{nb.code}}" onChange="{{nb.setCode}}" placeholder="{{nb.suggest}}" style="height:44px;border:1px solid #CBD3CE;border-radius:10px;padding:0 12px;font-size:14px;font-family:inherit;color:#15211C"></label>
+<div style="display:flex;flex-direction:column;gap:6px"><span style="font-size:12px;color:#5B6660">Template COA</span>
+<div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{nb.tpls}}" as="t" hint-placeholder-count="3"><button onClick="{{t.pick}}" style="{{t.style}}">{{t.label}}</button></sc-for></div></div>
+<div style="display:flex;flex-direction:column;gap:6px"><span style="font-size:12px;color:#5B6660">Modul tambahan</span>
+<div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{nb.mods}}" as="t" hint-placeholder-count="3"><button onClick="{{t.pick}}" style="{{t.style}}">{{t.label}}</button></sc-for></div></div>
+<span style="font-size:12px;color:#5B6660">Otomatis dibuat: COA dari template, menu Catat · Laba Rugi · Arus Kas · Neraca, serta akun penyertaan modal &amp; prive di COA Keluarga.</span>
+<button onClick="{{nb.save}}" style="height:48px;border:none;border-radius:12px;background:#1F6B4F;color:#FFFFFF;font-weight:600">Buat bisnis</button>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{showLainDet}}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;flex-direction:column;gap:12px">
+<button onClick="{{lain.back}}" style="align-self:flex-start;height:36px;border:none;background:transparent;color:#1F6B4F;font-weight:600;font-size:13px;padding:0;display:flex;align-items:center;gap:4px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg>Lainnya</button>
+<div style="display:flex;flex-direction:column;gap:2px"><b style="font-size:16px">{{lain.t}}</b><span style="font-size:12px;color:#5B6660">{{lain.intro}}</span></div>
+<sc-for list="{{lain.secs}}" as="g" hint-placeholder-count="2">
+<div style="display:flex;flex-direction:column;gap:6px"><span style="font-size:11px;font-weight:700;letter-spacing:.04em;color:#5B6660">{{g.title}}</span>
+<div style="background:#FFFFFF;border:1px solid #E2E7E3;border-radius:14px;padding:0 14px">
+<sc-for list="{{g.rows}}" as="r" hint-placeholder-count="3"><sc-if value="{{r.tap}}" hint-placeholder-val="{{ false }}"><button onClick="{{r.pick}}" style="{{r.rowStyle}}"><span style="display:flex;flex-direction:column;gap:2px;min-width:0;text-align:left"><span style="font-size:13px;font-weight:600">{{r.a}}</span><span style="font-size:12px;color:#5B6660">{{r.b}}</span></span><span style="{{r.vStyle}}">{{r.v}}</span></button></sc-if><sc-if value="{{r.still}}" hint-placeholder-val="{{ true }}"><div style="{{r.rowStyle}}"><span style="display:flex;flex-direction:column;gap:2px;min-width:0;text-align:left"><span style="font-size:13px;font-weight:600">{{r.a}}</span><span style="font-size:12px;color:#5B6660">{{r.b}}</span></span><span style="{{r.vStyle}}">{{r.v}}</span></div></sc-if></sc-for>
+</div></div>
+</sc-for>
+<span style="font-size:12px;color:#5B6660">{{lain.note}}</span>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px"><sc-for list="{{lain.btns}}" as="b" hint-placeholder-count="2"><button onClick="{{b.pick}}" style="{{b.style}}">{{b.label}}</button></sc-for></div>
+</div>
+</sc-if>
+
+<sc-if value="{{showLain}}" hint-placeholder-val="{{ false }}">
+<div style="background:#FFFFFF;border:1px solid #E2E7E3;border-radius:14px;padding:0 14px">
+<sc-for list="{{settings}}" as="s" hint-placeholder-count="7"><button onClick="{{s.pick}}" style="width:100%;min-height:56px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;padding:10px 0;border:none;border-bottom:1px solid #EEF1EF;background:transparent;text-align:left;color:#15211C"><b style="font-size:13px">{{s.t}}</b><span style="font-size:12px;color:#5B6660">{{s.d}}</span></button></sc-for>
+</div>
+</sc-if>
+</main>
+
+<sc-if value="{{hasToast}}" hint-placeholder-val="{{ false }}">
+<div role="status" style="position:absolute;left:16px;right:16px;bottom:84px;background:#15211C;color:#FFFFFF;border-radius:12px;padding:12px 14px;font-size:13px">{{toast}}</div>
+</sc-if>
+
+<nav aria-label="Menu utama" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:#FFFFFF;border-top:1px solid #E2E7E3;padding:6px 4px 10px">
+<button onClick="{{goHome}}" style="height:56px;border:none;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;{{nav.home}}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"></path><path d="M5 9.5V21h14V9.5"></path></svg>Beranda</button>
+<button onClick="{{goFam}}" style="height:56px;border:none;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;{{nav.fam}}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="7.5" r="3"></circle><circle cx="16.5" cy="9" r="2.5"></circle><path d="M2.5 20c.6-3.4 2.8-5.2 5.5-5.2s4.9 1.8 5.5 5.2"></path><path d="M14 15.2c.8-.5 1.6-.7 2.5-.7 2.3 0 4 1.5 4.5 4.5"></path></svg>Keluarga</button>
+<button onClick="{{goBiz}}" style="height:56px;border:none;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;{{nav.biz}}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"></rect><path d="M8.5 7V5a1.5 1.5 0 0 1 1.5-1.5h4A1.5 1.5 0 0 1 15.5 5v2"></path><path d="M3 12.5h18"></path></svg>Bisnis</button>
+<button onClick="{{goSet}}" style="height:56px;border:none;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;{{nav.set}}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2.5v2.5M12 19v2.5M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M2.5 12H5M19 12h2.5M4.6 19.4l1.8-1.8M17.6 6.4l1.8-1.8"></path></svg>Setting</button>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    const mk = (arr) => arr.map((a) => (a[2] === 0 ? { n: a[0] + '000', name: a[1], h: true } : { n: a[0][0] + a[0].slice(2, 5), name: a[1] }));
+    const RAW = {
+      fam: [['1','ASET',0],['1-1100','Kas Tunai'],['1-1200','Bank BNI – Gaji Ayah'],['1-1210','Bank BNI – Mama'],['1-1220','Bank BNI – Savebox'],['1-1300','Bank Jago'],['1-1400','Tapcash – Mobil 1'],['1-1410','Tapcash – Mobil 2'],['1-1500','OVO'],['1-1510','GoPay – Ayah'],['1-1520','GoPay – Mama'],['1-1600','Deposito'],['1-1900','Dana dalam Perjalanan'],['1-2110','Piutang – Siyatun'],['1-2190','Piutang Pribadi Lain'],['1-2200','Piutang Sewa'],['1-2300','Uang Muka / Panjar'],['1-2400','Pinjaman ke Bisnis'],['1-2500','Piutang SPPD (Kantor)'],['1-2600','Sewa Kontrakan SBY Dibayar di Muka'],['1-3100','Emas'],['1-3210','Reksa Dana'],['1-3220','Saham'],['1-3230','Saldo RDN / Sekuritas'],['1-3300','Penyertaan Modal – Pertanian'],['1-3400','Penyertaan Modal – Laundry'],['1-4110','Rumah 1'],['1-4120','Rumah 2'],['1-4130','Rumah 3'],['1-4140','Rumah 4'],['1-4150','Rumah 5'],['1-4200','Pekarangan'],['1-4310','Mobil 1'],['1-4320','Mobil 2'],['1-4390','Kendaraan Lain (Motor)'],['1-4400','Sawah Disewakan'],['1-4500','Perabot & Elektronik'],['1-4900','Aset Lain-lain'],['1-4950','Akum. Penyusutan (opsional)'],['2','KEWAJIBAN',0],['2-1100','Kartu Kredit'],['2-1200','Kredit Kendaraan'],['2-1300','KPR'],['2-1400','Paylater / Cicilan Elektronik'],['2-1900','Utang Lain-lain'],['2-4100','Utang – Mbak Wien'],['2-4200','Utang – Hasna'],['2-4900','Utang Pribadi Lain'],['2-2100','Sewa Diterima di Muka'],['2-2200','Deposit Penyewa'],['2-2300','Uang Muka Dinas Diterima'],['3','EKUITAS',0],['3-1100','Kekayaan Bersih Awal'],['3-1200','Surplus/Defisit Berjalan'],['3-1300','Penyesuaian Nilai Aset'],['4','PEMASUKAN',0],['4-1100','Gaji Ayah'],['4-1200','Gaji / Penghasilan Mama'],['4-1300','Bonus & THR'],['4-1400','Honor / Penghasilan Sampingan'],['4-1500','Uang Harian SPPD'],['4-1600','Penggantian Biaya Dinas'],['4-2100','Prive dari Pertanian'],['4-2200','Prive dari Laundry'],['4-3100','Bunga & Bagi Hasil'],['4-3210','Dividen Saham'],['4-3220','Laba/Rugi Jual Saham'],['4-3230','Laba/Rugi Jual Reksa Dana'],['4-3240','Laba/Rugi Jual Emas'],['4-5100','Sewa Sawah'],['4-5200','Sewa Rumah'],['4-9100','Pemasukan Lain'],['4-9200','Hadiah / Pemberian Diterima'],['5','PENGELUARAN RUMAH (MALANG)',0],['5-1100','Belanja Dapur'],['5-1200','Makan di Luar'],['5-2100','Kebutuhan Rumah Tangga'],['5-2200','ART & Jasa Kebersihan'],['5-2300','Perbaikan & Pemeliharaan Rumah'],['5-2400','Internet & Pulsa'],['5-2500','Gas LPG'],['5-3110','Listrik – Rumah 1'],['5-3120','Listrik – Rumah 2'],['5-3130','Listrik – Rumah 3'],['5-3140','Listrik – Rumah 4'],['5-3150','Listrik – Rumah 5'],['5-3210','PDAM – Rumah 1'],['5-3220','PDAM – Rumah 2'],['5-3230','PDAM – Rumah 3'],['5-3240','PDAM – Rumah 4'],['5-3250','PDAM – Rumah 5'],['5-4110','SPP Bulanan MAN'],['5-4120','Uang Gedung / Uang Pangkal'],['5-4130','Daftar Ulang Tahunan'],['5-4140','Ujian, Rapor & Wisuda'],['5-4210','Uang Saku Dafa'],['5-4220','Asrama / Kos / Pondok'],['5-4230','Transport Sekolah'],['5-4240','Makan / Katering Sekolah'],['5-4310','Les Mata Pelajaran'],['5-4320','Bimbel / Persiapan Ujian'],['5-4330','Les Lain (Mengaji, Bahasa, dll)'],['5-4410','Buku & LKS'],['5-4420','Seragam & Sepatu'],['5-4430','Alat Tulis & Tas'],['5-4440','Perangkat Belajar & Kuota'],['5-4910','Study Tour & Kegiatan Sekolah'],['5-4920','Ekstrakurikuler & Lomba'],['5-4990','Biaya Sekolah Lain-lain'],['5-5100','Kesehatan & Obat'],['5-5200','BPJS Kesehatan'],['5-5300','Asuransi Jiwa / Kesehatan'],['5-6100','BBM Harian'],['5-6200','Servis & Perawatan Kendaraan'],['5-6300','Parkir & Tol Harian'],['5-7110','PBB – Rumah 1'],['5-7120','PBB – Rumah 2'],['5-7130','PBB – Rumah 3'],['5-7140','PBB – Rumah 4'],['5-7150','PBB – Rumah 5'],['5-7200','PBB – Pekarangan'],['5-7300','PBB – Sawah Disewakan'],['5-7400','Pajak Kendaraan (PKB/STNK)'],['5-7500','Biaya Aset Disewakan'],['5-8100','Zakat, Infak & Sedekah'],['5-8200','Sosial, Hadiah & Oleh-oleh'],['5-8300','Kurban & Hari Raya'],['5-8400','Pakaian'],['5-8500','Rekreasi'],['5-8600','Hobi & Langganan'],['5-9100','Bunga Cicilan'],['5-9200','Biaya Admin & Transfer Bank'],['5-9300','Denda & Bunga Kartu Kredit'],['5-9400','Fee Broker & Biaya Investasi'],['5-9500','Tambahan/Bunga Angsuran Pribadi'],['5-9900','Pengeluaran Lain'],['6','BIAYA KERJA (DINAS, KONTRAKAN SBY, MALANG–SBY)',0],['6-1110','Tiket Pesawat Dinas'],['6-1120','Tiket Kereta / Bus Dinas'],['6-1130','Taksi / Ojol & Transport Lokal Dinas'],['6-1140','BBM & Tol Dinas'],['6-1150','Sewa Kendaraan Dinas'],['6-1210','Hotel / Penginapan Dinas'],['6-1310','Makan Dinas'],['6-1320','Jamuan / Konsumsi Rapat Dinas'],['6-1410','Laundry Selama Dinas'],['6-1420','Pulsa & Komunikasi Dinas'],['6-1430','Bagasi, Porter & Airport Tax'],['6-1490','Biaya Dinas Lain'],['6-2110','Sewa Kontrakan SBY'],['6-2120','Listrik Kontrakan SBY'],['6-2130','PDAM Kontrakan SBY'],['6-2140','Internet / WiFi Kontrakan SBY'],['6-2150','Gas LPG Kontrakan SBY'],['6-2160','Iuran RT, Keamanan & Sampah SBY'],['6-2210','Dapur SBY'],['6-2220','Makan di Luar SBY'],['6-2230','Kebutuhan Rumah Tangga SBY'],['6-2240','Laundry SBY'],['6-2250','Perbaikan & Perabot Kontrakan SBY'],['6-2290','Biaya Lain Kontrakan SBY'],['6-3110','Bensin Malang–SBY'],['6-3120','Tol Malang–SBY'],['6-3130','Parkir Malang–SBY'],['6-3140','Kereta / Bus / Travel Malang–SBY'],['6-3150','Ojol / Transport Lokal Malang–SBY'],['6-3160','Makan di Perjalanan Malang–SBY'],['6-3190','Biaya Perjalanan Malang–SBY Lain']],
+      farm: [['1','ASET',0],['1-1100','Kas'],['1-1200','Bank BNI – Pertanian'],['1-1900','Dana dalam Perjalanan'],['1-2100','Piutang Penjualan Gabah'],['1-2200','Uang Muka Pembelian'],['1-3100','Persediaan Pupuk & Obat'],['1-3200','Tanaman Dalam Proses'],['1-3300','Persediaan Gabah Simpan'],['1-5100','Tanah Sawah'],['1-5210','Traktor Tangan / Bajak'],['1-5220','Pompa Air & Selang'],['1-5230','Sprayer (Manual / Elektrik)'],['1-5240','Mesin Perontok (Power Thresher)'],['1-5250','Mesin Pengering / Dryer'],['1-5260','Gerobak & Alat Angkut'],['1-5270','Terpal, Lantai Jemur Portabel & Timbangan'],['1-5290','Alat & Mesin Lain'],['1-5300','Gudang & Lantai Jemur'],['1-5900','Akum. Penyusutan'],['2','KEWAJIBAN',0],['2-1100','Utang Toko Tani'],['2-1200','Utang Upah Pekerja'],['2-3100','Pinjaman (KUR)'],['2-3200','Utang ke Keluarga'],['3','EKUITAS',0],['3-1100','Modal Pemilik'],['3-1200','Prive'],['3-2100','Laba Ditahan'],['3-2200','Laba Tahun Berjalan'],['4','PENDAPATAN',0],['4-1100','Penjualan Gabah'],['4-1200','Penjualan Hasil Lain'],['4-1300','Jasa Sewa Alat'],['5','BIAYA PRODUKSI (TAG MUSIM & PETAK)',0],['5-1100','Upah Pekerja Utama'],['5-1200','Upah Pekerja Borongan'],['5-1300','Biaya Tanam'],['5-1400','Biaya Daud (Cabut Bibit)'],['5-1500','Biaya Panen'],['5-1600','Konsumsi Pekerja'],['5-2100','Benih'],['5-2200','Pupuk'],['5-2300','Obat & Pestisida'],['5-3100','Biaya Traktor'],['5-3200','Pengairan'],['5-3300','BBM & Oli Alat Sendiri'],['5-3400','Alat Kecil Habis Pakai'],['5-4100','Angkut Panen'],['5-4200','Jemur / Pengeringan'],['5-4300','Karung & Kemasan'],['5-8100','Gabah Masuk Gudang'],['5-8200','HPP Gabah dari Gudang'],['5-9900','Biaya Produksi Lain'],['6','BEBAN OPERASIONAL',0],['6-1100','Penyusutan Alat & Bangunan'],['6-1210','Servis & Suku Cadang Alat'],['6-1220','Sewa Gudang / Titip Alat'],['6-1300','Iuran Kelompok Tani / P3A'],['6-1400','PBB Sawah'],['6-1500','Asuransi Usaha Tani (AUTP)'],['6-1600','Transport & Komunikasi'],['6-2100','Biaya Simpan Gabah'],['6-2200','Susut Gabah Simpan'],['6-2300','Angkut ke Pembeli'],['6-9900','Beban Lain'],['7','LAIN-LAIN',0],['7-1100','Pendapatan Bunga Bank'],['7-1200','Klaim Asuransi / Bantuan'],['7-1300','Laba Jual Alat'],['7-2100','Beban Bunga Pinjaman'],['7-2200','Biaya Admin & Transfer Bank'],['7-2300','Kerugian Gagal Panen'],['7-2400','Rugi Jual / Hapus Alat']],
+      laundry: [['1','ASET',0],['1-1100','Kas Laci'],['1-1200','Kas Kecil'],['1-1300','Rekening Bank Laundry'],['1-1400','QRIS / E-wallet'],['1-1900','Dana dalam Perjalanan'],['1-2100','Piutang Pelanggan'],['1-2200','Kasbon Pekerja'],['1-3100','Persediaan Bahan'],['1-4100','Sewa Tempat Dibayar di Muka'],['1-5100','Mesin Cuci & Pengering'],['1-5200','Setrika & Peralatan'],['1-5300','Inventaris & Renovasi'],['1-5400','Kendaraan Antar-Jemput'],['1-5900','Akum. Penyusutan'],['2','KEWAJIBAN',0],['2-1100','Utang Pemasok'],['2-1200','Utang Gaji'],['2-2100','Saldo Member Prabayar'],['2-2200','Uang Muka Pelanggan (DP)'],['2-3100','Pinjaman'],['2-3200','Utang ke Keluarga'],['3','EKUITAS',0],['3-1100','Modal Pemilik'],['3-1200','Prive'],['3-2100','Laba Ditahan'],['3-2200','Laba Tahun Berjalan'],['4','PENDAPATAN',0],['4-1100','Laundry Kiloan'],['4-1200','Laundry Satuan'],['4-1300','Biaya Express'],['4-1400','Ongkos Antar-Jemput'],['4-1500','Paket Member'],['4-8100','Diskon (pengurang)'],['4-8200','Promo Loyalti (pengurang)'],['5','BIAYA LANGSUNG',0],['5-1100','Sabun & Pengharum'],['5-1200','Bungkus (Plastik & Hanger)'],['5-1300','Gas LPG'],['5-1400','Listrik'],['5-1500','PDAM'],['5-1600','Ganti Rugi Cucian Rusak/Hilang'],['6','BEBAN OPERASIONAL',0],['6-1100','Gaji Pekerja'],['6-1200','Bonus & THR'],['6-1300','Uang Makan & Lembur'],['6-1400','BPJS Ketenagakerjaan'],['6-2100','BBM & Ongkos Antar-Jemput'],['6-2200','Perawatan Kendaraan Antar-Jemput'],['6-3100','Sewa Tempat'],['6-3200','Perawatan Mesin'],['6-3300','Penyusutan'],['6-4100','Promosi'],['6-4200','Internet & Pulsa'],['6-4300','Kertas Nota & ATK'],['6-4400','Retribusi & Izin Usaha'],['6-4500','Selisih Kas'],['6-9900','Biaya Lain-lain'],['7','LAIN-LAIN',0],['7-1100','Pendapatan Lain'],['7-2100','Biaya Admin & Transfer Bank'],['7-2200','Beban Bunga Pinjaman']]
+    };
+    const T = { RW: 'RW', R: 'R', N: 'No' };
+    this.TPL = {
+      Admin: ['RW','RW','RW','RW','RW','RW','RW','RW','RW','RW'],
+      Pengelola: ['RW','RW','R','R','R','RW','R','R','No','No'],
+      'Operator Laundry': ['No','No','No','No','RW','No','No','No','No','No'],
+      'Lihat saja': ['R','R','R','R','R','R','R','R','No','No']
+    };
+    this.state = {
+      screen: 'home', now: Date.now(), homePer: 0, revealUntil: 0,
+      famTab: 'catat', biz: 'farm', farmTab: 'catat', lauTab: 'proses', genTab: 'catat', setTab: 'akun', coaEnt: 'fam',
+      rPer: 0, fType: 'out', fCat: 0, fAcc: 1, fAmt: '', fNote: '', fExtra: 0, fOpen: '', lainSel: -1, lockApr: false, lastBackup: '25/4/2027 23.00', offStages: {}, prMode: 'RawBT', simM: 2, promoN: 10,
+      ents: [
+        { id: 'fam', code: '10', name: 'Keluarga', kind: 'fam', desc: 'Entitas induk · termasuk sewa sawah & rumah · konsolidasi' },
+        { id: 'farm', code: '20', name: 'Pertanian', kind: 'farm', desc: 'Template Pertanian · modul musim & petak' },
+        { id: 'laundry', code: '30', name: 'Laundry', kind: 'laundry', desc: 'Template Jasa · modul proses order bertahap' }
+      ],
+      coa: { fam: mk(RAW.fam), farm: mk(RAW.farm), laundry: mk(RAW.laundry) },
+      txs: {
+        fam: [{ d: '30/4', t: 'Belanja dapur mingguan', a: -650000, acc: 'BNI – Mama' }, { d: '29/4', t: 'Tol Malang–SBY', a: -76000, acc: 'Tapcash – Mobil 1' }, { d: '28/4', t: 'Prive dari Pertanian', a: 15000000, acc: 'BNI – Gaji Ayah' }, { d: '26/4', t: 'Sewa Rumah · Rumah 2 April', a: 1500000, acc: 'BNI – Gaji Ayah' }, { d: '25/4', t: 'Gaji Ayah', a: 5000000, acc: 'BNI – Gaji Ayah' }],
+        farm: [{ d: '28/4', t: 'Prive ke Keluarga', a: -15000000, acc: 'BNI – Pertanian' }, { d: '12/3', t: 'Biaya Tanam · MT-2 (dibayar saat panen)', a: 0, acc: 'Utang Upah Pekerja' }, { d: '20/2', t: 'Penjualan gabah 6.000 kg · MT-1', a: 42000000, acc: 'BNI – Pertanian' }, { d: '18/2', t: 'Biaya Panen · MT-1', a: -4500000, acc: 'Kas' }]
+      },
+      cGroup: '1', cName: '', newCodes: {},
+      nb: { name: '', code: '', tpl: 'Jasa umum', mods: {} },
+      addUser: false, nu: { name: '', email: '', tpl: 'Lihat saja' },
+      qty: { cks: 4, cs: 0, bc: 0, sp: 0 }, cust: 'Bu Rina', phone: '0812-xxxx-1234', pay: 'nanti', saved: false, lMode: 'list', stageSel: -1, lastNo: 'LD-0417', seq: 17, done: 3,
+      checked: {}, toast: '',
+      orders: [
+        { no: 'LD-0416', cust: 'Bu Rina', desc: '4,5 kg kiloan', total: 36000, st: 1, paid: false },
+        { no: 'LD-0415', cust: 'Pak Joko', desc: '3 kg kiloan', total: 24000, st: 2, paid: true },
+        { no: 'LD-0414', cust: 'Kos Melati', desc: '30 kg kiloan', total: 240000, st: 3, paid: false },
+        { no: 'LD-0413', cust: 'Bu Sari', desc: '2 bed cover', total: 50000, st: 4, paid: false, dp: 20000 },
+        { no: 'LD-0412', cust: 'Mas Dika', desc: '6 kg + antar', total: 58000, st: 5, paid: false },
+        { no: 'LD-0411', cust: 'Bu Wati', desc: '5 kg kiloan', total: 40000, st: 6, paid: false },
+        { no: 'LD-0410', cust: 'Pak Budi', desc: '1 pasang sepatu', total: 30000, st: 6, paid: true }
+      ],
+      review: [
+        { id: 1, date: 'Sen 26/4', who: 'Andi', desc: 'Nota LD-0405 · Bu Rina', amt: 52000, st: 'p' },
+        { id: 2, date: 'Sen 26/4', who: 'Andi', desc: 'Nota LD-0406 · Pak Joko', amt: 36000, st: 'p' },
+        { id: 3, date: 'Sel 27/4', who: 'Andi', desc: 'Beli deterjen 5 kg', amt: -185000, st: 'p' },
+        { id: 4, date: 'Rab 28/4', who: 'Andi', desc: 'Nota LD-0408 · Kos Melati', amt: 240000, st: 'p' },
+        { id: 5, date: 'Kam 29/4', who: 'Andi', desc: 'Gas elpiji 2 tabung', amt: -44000, st: 'p' },
+        { id: 6, date: 'Kam 29/4', who: 'Andi', desc: 'Batal nota LD-0409', amt: -28000, st: 'p', note: ' · alasan: salah input berat' },
+        { id: 7, date: 'Jum 30/4', who: 'Andi', desc: 'Tutup kas: selisih kurang', amt: -15000, st: 'p' },
+        { id: 8, date: 'Sen 26/4', who: 'Istri', desc: 'Bayar listrik April', amt: -1200000, st: 'a' }
+      ],
+      users: [
+        { name: 'Anda', email: 'pemilik@gmail.com', role: 'Admin', active: true, fixed: true, perm: this.TPL.Admin.slice() },
+        { name: 'Istri', email: 'istri@gmail.com', role: 'Pengelola', active: true, perm: this.TPL.Pengelola.slice() },
+        { name: 'Andi', email: 'andi.laundry@gmail.com', role: 'Operator Laundry', active: true, perm: this.TPL['Operator Laundry'].slice() },
+        { name: 'Rina', email: 'rina.laundry@gmail.com', role: 'Operator Laundry', active: false, perm: this.TPL['Operator Laundry'].slice() }
+      ]
+    };
+  }
+  componentDidMount() { this._clk = setInterval(() => this.setState({ now: Date.now() }), 20000); }
+  componentWillUnmount() { clearTimeout(this._t); clearInterval(this._clk); clearInterval(this._rv); }
+  toggleReveal() {
+    clearInterval(this._rv);
+    if (this.state.revealUntil > Date.now()) return this.setState({ revealUntil: 0, now: Date.now() });
+    this.setState({ revealUntil: Date.now() + 120000, now: Date.now() });
+    this._rv = setInterval(() => { const n = Date.now(); this.setState({ now: n }); if (n >= this.state.revealUntil) clearInterval(this._rv); }, 1000);
+  }
+  say(msg) { clearTimeout(this._t); this.setState({ toast: msg }); this._t = setTimeout(() => this.setState({ toast: '' }), 3000); }
+  renderVals() {
+    const S = this.state;
+    const rp = (n) => (n < 0 ? '−' : '') + 'Rp ' + Math.abs(Math.round(n)).toLocaleString('id-ID');
+    const jt = (n) => (n < 0 ? '−' : '') + (Math.abs(n) / 1e6).toLocaleString('id-ID', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' jt';
+    const G = '#1F6B4F', M = '#5B6660';
+    const seg = (on) => 'flex:1 0 auto;height:38px;padding:0 14px;border:none;border-radius:9px;font-size:13px;font-weight:600;white-space:nowrap;' + (on ? 'background:#FFFFFF;color:#15211C;box-shadow:0 1px 2px rgba(0,0,0,.1)' : 'background:transparent;color:' + M);
+    const tab = (on) => 'flex:none;height:36px;border-radius:18px;font-size:12px;font-weight:600;padding:0 14px;white-space:nowrap;' + (on ? 'border:1px solid ' + G + ';background:' + G + ';color:#FFFFFF' : 'border:1px solid #CBD3CE;background:#FFFFFF;color:#15211C');
+    const pill = (on) => 'flex:none;height:36px;padding:0 12px;border-radius:18px;font-size:12px;font-weight:600;white-space:nowrap;' + (on ? 'border:1px solid ' + G + ';background:' + G + ';color:#FFFFFF' : 'border:1px solid #CBD3CE;background:#FFFFFF;color:#15211C');
+    const soft = (on) => 'flex:none;height:34px;padding:0 12px;border-radius:17px;font-size:12px;font-weight:600;' + (on ? 'border:1px solid ' + G + ';background:#E3F0EA;color:#174F3A' : 'border:1px solid #CBD3CE;background:#FFFFFF;color:#15211C');
+    const chip = (bg, fg) => 'align-self:flex-start;font-size:11px;font-weight:600;padding:3px 8px;border-radius:6px;background:' + bg + ';color:' + fg;
+    const set = (o) => () => this.setState(o);
+    const ENT = {}; S.ents.forEach((e) => { ENT[e.id] = e; });
+    const code = (eid, n) => ENT[eid].code + '-' + n;
+    const fix = (eid, label) => label.replace(/^(\d)-(\d{3})0 /, (m, g, r) => ENT[eid].code + '-' + g + r + ' ').replace(/^(\d{4}) /, (m, c4) => ENT[eid].code + '-' + c4 + ' ');
+    const sc = S.screen;
+    const resetForm = { rPer: 0, fType: 'out', fCat: 0, fAcc: 1, fAmt: '', fNote: '', fOpen: '', lainSel: -1 };
+
+    // ---------- tabs ----------
+    const nav = {};
+    ['home', 'fam', 'biz', 'set'].forEach((k) => { nav[k] = sc === k ? 'color:' + G + ';font-weight:700' : 'color:' + M + ';font-weight:500'; });
+    const bizEnt = ENT[S.biz] || ENT.farm; const kind = bizEnt.kind;
+    let subDefs = [], subKey = null;
+    if (sc === 'fam') { subDefs = [['catat', 'Catat'], ['dinas', 'Dinas'], ['pinjam', 'Pinjaman & Investasi'], ['lap', 'This Year'], ['kas', 'Arus Kas'], ['neraca', 'Neraca'], ['kons', 'Konsolidasi']]; subKey = 'famTab'; }
+    if (sc === 'biz' && kind === 'farm') { subDefs = [['catat', 'Catat'], ['musim', 'Musim'], ['petak', 'Petak'], ['gabah', 'Gudang Gabah'], ['alat', 'Alat'], ['lr', 'Laba Rugi'], ['kas', 'Arus Kas'], ['neraca', 'Neraca']]; subKey = 'farmTab'; }
+    if (sc === 'biz' && kind === 'laundry') { subDefs = [['proses', 'Proses'], ['review', 'Review'], ['pelanggan', 'Pelanggan'], ['lr', 'Laba Rugi'], ['neraca', 'Neraca']]; subKey = 'lauTab'; }
+    if (sc === 'biz' && kind === 'generic') { subDefs = [['catat', 'Catat'], ['lr', 'Laba Rugi'], ['kas', 'Arus Kas'], ['neraca', 'Neraca']]; subKey = 'genTab'; }
+    if (sc === 'set') { subDefs = [['akun', 'Akun & Akses'], ['coa', 'COA'], ['bisnis', 'Bisnis'], ['lain', 'Lainnya']]; subKey = 'setTab'; }
+    const cur = subKey ? S[subKey] : null;
+    const subTabs = subDefs.map((d) => ({ label: d[1], style: tab(cur === d[0]), pick: set(Object.assign({ [subKey]: d[0] }, resetForm)) }));
+    const bizTabs = S.ents.filter((e) => e.kind !== 'fam').map((e) => ({ label: e.name, style: seg(S.biz === e.id), pick: set(Object.assign({ biz: e.id }, resetForm)) }));
+    const curLabel = (subDefs.find((d) => d[0] === cur) || ['', ''])[1];
+    const titles = { home: 'Beranda', fam: 'Keluarga · ' + curLabel, biz: 'Bisnis · ' + bizEnt.name + ' · ' + curLabel, set: 'Setting · ' + curLabel };
+    const famT = sc === 'fam' ? S.famTab : null;
+    const farmT = sc === 'biz' && kind === 'farm' ? S.farmTab : null;
+    const lauT = sc === 'biz' && kind === 'laundry' ? S.lauTab : null;
+    const genT = sc === 'biz' && kind === 'generic' ? S.genTab : null;
+
+    // ---------- reports helpers ----------
+    const sum = (a) => a.reduce((t, r) => t + r[1], 0);
+    const rowsOf = (eid, a) => a.map((r) => ({ label: fix(eid, r[0]), val: rp(r[1]) }));
+    const lr = (eid, title, sub, note, groups, bottomLabel) => {
+      const tg = groups.filter((g) => g[1].length).map((g) => ({ title: g[0], rows: rowsOf(eid, g[1]), totalLabel: 'Total ' + g[0].toLowerCase(), total: rp(sum(g[1])) }));
+      const net = (groups[0] ? sum(groups[0][1]) : 0) - groups.slice(1).reduce((t, g) => t + sum(g[1]), 0);
+      return { title, sub, note, groups: tg, bottomLabel: bottomLabel || 'Laba bersih', bottom: rp(net) };
+    };
+    const nr = (eid, title, n, note) => {
+      const ta = sum(n.aset), tk = sum(n.kew), tm = sum(n.mod);
+      return { title, sub: n.sub || 'Per 30 April 2027', note: (ta === tk + tm ? 'Seimbang: total aset = kewajiban + ekuitas. ' : 'Tidak seimbang. ') + (note || ''),
+        groups: [{ title: 'ASET', rows: rowsOf(eid, n.aset), totalLabel: 'Total aset', total: rp(ta) }, { title: 'KEWAJIBAN', rows: rowsOf(eid, n.kew), totalLabel: 'Total kewajiban', total: rp(tk) }, { title: 'EKUITAS', rows: rowsOf(eid, n.mod), totalLabel: 'Total ekuitas', total: rp(tm) }],
+        bottomLabel: 'Kewajiban + ekuitas', bottom: rp(tk + tm) };
+    };
+    const mkFlow = (eid, title, opening, months, acts) => {
+      let bal = opening; let ti = 0, to = 0;
+      const rows = months.map((r) => { bal += r[1] - r[2]; ti += r[1]; to += r[2]; return { m: r[0], inL: jt(r[1]), outL: jt(r[2]), balL: jt(bal) }; });
+      return { title, opening: 'Saldo awal kas & bank 1 Jan 2027: ' + rp(opening), rows, inL: jt(ti), outL: jt(to), endL: jt(bal), netL: rp(ti - to),
+        acts: acts.map((g) => ({ title: g[0], rows: g[1].map((r) => ({ label: r[0], val: rp(r[1]) })) })) };
+    };
+
+    // ---------- Beranda ----------
+    const now = new Date(S.now);
+    const dayLabel = now.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    const timeLabel = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+    const hp = S.homePer;
+    const homePers = ['April 2027', 'Jan–Apr 2027'].map((l, i) => ({ label: l, style: pill(hp === i), pick: set({ homePer: i }) }));
+    const revealed = S.revealUntil > S.now;
+    const left = Math.max(0, Math.ceil((S.revealUntil - S.now) / 1000));
+    const kasL = revealed ? rp(123230000) : 'Rp ******';
+    const nwL = revealed ? rp(1552100000) : 'Rp ******';
+    const revealHint = revealed ? 'Tersembunyi lagi dalam ' + Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0') + ' · ketuk untuk sembunyikan' : 'Ketuk kotak untuk menampilkan angka selama 2 menit';
+    const CF = [{ name: 'Keluarga', v: [[27.0e6, 12.3e6], [97.5e6, 53.1e6]] }, { name: 'Pertanian', v: [[0, 15.0e6], [42.0e6, 25.6e6]] }, { name: 'Laundry', v: [[18.2e6, 11.3e6], [69.8e6, 44.8e6]] }];
+    const elim = [17.5e6, 25.0e6][hp];
+    const cfRows = CF.map((e) => { const x = e.v[hp]; return { name: e.name, inL: jt(x[0]), outL: jt(x[1]), netL: jt(x[0] - x[1]) }; });
+    const tin = CF.reduce((t, e) => t + e.v[hp][0], 0) - elim, tout = CF.reduce((t, e) => t + e.v[hp][1], 0) - elim;
+    cfRows.push({ name: 'Eliminasi', inL: jt(-elim), outL: jt(-elim), netL: '0,0 jt' });
+    const cf = { inL: jt(tin), outL: jt(tout), netL: jt(tin - tout), rows: cfRows, note: 'Prive bisnis ke keluarga (' + jt(elim) + ') dieliminasi agar tidak terhitung dua kali.' };
+    const bars = [['Jan', 53.6, 21.6], ['Feb', 69.4, 29.6], ['Mar', 33.6, 26.2], ['Apr', 27.7, 21.1]].map((b) => ({ m: b[0],
+      inStyle: 'width:14px;border-radius:3px 3px 0 0;background:#1F6B4F;height:' + Math.round(b[1] / 70 * 80) + 'px',
+      outStyle: 'width:14px;border-radius:3px 3px 0 0;background:#D9822B;height:' + Math.round(b[2] / 70 * 80) + 'px' }));
+
+    // generic business numbers from its own transactions
+    const genStats = (eid) => {
+      const tx = S.txs[eid] || []; let p = 0, b = 0;
+      tx.forEach((t) => { if (t.g === '4') p += t.a; if (t.g === '5' || t.g === '6' || t.g === '7') b += -t.a; });
+      return [p, b];
+    };
+    const plRow = (name, p, b, go, last) => ({ name, pendL: jt(p), bebanL: jt(b), labaL: rp(p - b), margin: p ? Math.round((p - b) / p * 100) + '%' : '–', go,
+      style: 'width:100%;display:flex;flex-direction:column;gap:4px;padding:12px 0;border:none;background:transparent;text-align:left;color:#15211C;' + (last ? '' : 'border-bottom:1px solid #EEF1EF') });
+    const PLv = [['farm', [[0, 0], [42.0e6, 18.9e6]][hp]], ['laundry', [[18.45e6, 9.55e6], [70.2e6, 37.8e6]][hp]]];
+    S.ents.filter((e) => e.kind === 'generic').forEach((e) => PLv.push([e.id, genStats(e.id)]));
+    const pl = PLv.map((x) => plRow(ENT[x[0]].name, x[1][0], x[1][1], set(Object.assign({ screen: 'biz', biz: x[0], farmTab: 'lr', lauTab: 'lr', genTab: 'lr' }, resetForm)), false));
+    pl.push(plRow('Konsolidasi bisnis', PLv.reduce((t, x) => t + x[1][0], 0), PLv.reduce((t, x) => t + x[1][1], 0), set({ screen: 'fam', famTab: 'kons' }), true));
+
+    // ---------- Catat (generic, from COA) ----------
+    const formEid = famT === 'catat' ? 'fam' : farmT === 'catat' ? 'farm' : genT === 'catat' ? S.biz : null;
+    let form = { types: [], cat: {}, acc: {}, extras: [], recent: [], hasExtra: false };
+    if (formEid) {
+      const C = S.coa[formEid].filter((a) => !a.h);
+      const isFam = formEid === 'fam';
+      const bizList = S.ents.filter((e) => e.kind !== 'fam');
+      const famAcc = (prefix, e) => S.coa.fam.find((a) => !a.h && a.n.startsWith(prefix) && a.name.indexOf(e.name) >= 0);
+      const accs0 = C.filter((a) => a.n.slice(0, 2) === '11' && a.n !== '1190');
+      const cats = {
+        out: C.filter((a) => '567'.indexOf(a.n[0]) >= 0 && a.n[0] + a.n[1] !== '71').map((a) => ({ n: a.n, name: a.name, g: a.n[0] })),
+        in: C.filter((a) => (a.n[0] === '4' && a.n.slice(0, 2) !== '48') || a.n.slice(0, 2) === '71').map((a) => ({ n: a.n, name: a.name, g: '4' })),
+        mv: C.filter((a) => a.n.slice(0, 2) === '11' && a.n !== accs0[Math.min(S.fAcc, accs0.length - 1)].n).map((a) => ({ n: a.n, name: a.name, g: 'm' })),
+        trf: isFam ? bizList.map((e) => { const acc = famAcc('13', e); return { n: acc ? acc.n : '13x0', name: 'Setor modal ke ' + e.name, g: 't', to: e }; })
+          : [{ n: '3120', name: 'Prive ke Keluarga', g: 't', prive: true }, { n: '3110', name: 'Setoran modal dari Keluarga', g: 't', modal: true }]
+      }[S.fType];
+      const accs = accs0;
+      const c = cats[Math.min(S.fCat, cats.length - 1)] || { n: '-', name: '-' }; const a = accs[Math.min(S.fAcc, accs.length - 1)] || { n: '-', name: '-' };
+      const ac = code(formEid, a.n) + ' ' + a.name, cc = code(formEid, c.n) + ' ' + c.name;
+      let journal = S.fType === 'out' ? 'D ' + cc + ' / K ' + ac : S.fType === 'in' ? 'D ' + ac + ' / K ' + cc : S.fType === 'mv' ? 'D ' + cc + ' / K ' + ac + ' · biaya admin: D ' + code(formEid, isFam ? '5920' : '7' + (formEid === 'farm' ? '220' : '210')) + ' Biaya Admin & Transfer Bank / K ' + ac : '';
+      if (S.fType === 'trf') {
+        if (isFam) journal = 'D ' + cc + ' / K ' + ac + ' · ' + c.to.name + ': D ' + c.to.code + '-1120 Bank / K ' + c.to.code + '-3110 Modal Pemilik';
+        else if (c.prive) { const fa = famAcc('42', bizEnt); journal = 'D ' + cc + ' / K ' + ac + ' · Keluarga: D 10-1120 BNI Gaji Ayah / K ' + (fa ? '10-' + fa.n + ' ' + fa.name : '10-42x0'); }
+        else journal = 'D ' + ac + ' / K ' + cc + ' · Keluarga: D 10-13x0 Penyertaan Modal / K 10-1120';
+      }
+      const extrasN = ['MT-2 · Petak Utara', 'MT-2 · Petak Tengah', 'MT-2 · Semua petak'];
+      const hasExtra = formEid === 'farm' && S.fType === 'out' && '5'.indexOf(c.n[0]) >= 0;
+      const typeNames = isFam ? [['out', 'Pengeluaran'], ['in', 'Pemasukan'], ['mv', 'Pindah Rekening'], ['trf', 'Antar Entitas']] : [['out', 'Biaya'], ['in', 'Pendapatan'], ['mv', 'Pindah Rekening'], ['trf', 'Modal/Prive']];
+      const recent = (S.txs[formEid] || []);
+      const GNm = { '1': 'ASET', '2': 'KEWAJIBAN', '3': 'EKUITAS', '4': isFam ? 'PEMASUKAN' : 'PENDAPATAN', '5': isFam ? 'PENGELUARAN RUMAH' : 'BIAYA', '6': isFam ? 'BIAYA KERJA' : 'BEBAN OPERASIONAL', '7': 'LAIN-LAIN' };
+      const dd = (key, list, idx, setKey, grouped) => {
+        const open = S.fOpen === key, si = Math.min(idx, list.length - 1), sel = list[si] || { n: '-', name: '-' };
+        const items = []; let last = '';
+        list.forEach((x, i) => {
+          if (grouped && x.n[0] !== last) { last = x.n[0]; items.push({ head: true, opt: false, label: GNm[last] || '' }); }
+          const on = i === si;
+          items.push({ head: false, opt: true, code: code(formEid, x.n), label: x.name, sel: on ? 'true' : 'false', pick: set(setKey === 'fAcc' && S.fType === 'mv' ? { fAcc: i, fCat: 0, fOpen: '' } : { [setKey]: i, fOpen: '' }),
+            style: 'width:100%;min-height:44px;display:flex;align-items:center;gap:8px;padding:8px 12px;border:none;border-bottom:1px solid #EEF1EF;text-align:left;font-size:13px;font-family:inherit;color:#15211C;background:' + (on ? '#E3F0EA;font-weight:600' : '#FFFFFF') });
+        });
+        return { open, exp: open ? 'true' : 'false', toggle: set({ fOpen: open ? '' : key }), code: code(formEid, sel.n), name: sel.name, items,
+          btnStyle: 'width:100%;min-height:54px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 12px;border-radius:10px;background:#FFFFFF;color:#15211C;font-family:inherit;border:1px solid ' + (open ? G : '#CBD3CE'),
+          chev: 'flex:none;transform:rotate(' + (open ? 180 : 0) + 'deg)' };
+      };
+      form = {
+        types: typeNames.map((t) => ({ label: t[1], style: tab(S.fType === t[0]).replace('flex:none;', ''), pick: set({ fType: t[0], fCat: 0, fOpen: '' }) })),
+        catLabel: S.fType === 'trf' ? 'Jenis transfer' : S.fType === 'mv' ? 'Ke rekening (tujuan)' : 'Akun COA (' + cats.length + ' akun)', accLabel: S.fType === 'mv' ? 'Dari rekening (asal)' : 'Rekening kas / bank (COA)',
+        cat: dd('cat', cats, S.fCat, 'fCat', S.fType === 'out' || S.fType === 'in'), acc: dd('acc', accs, S.fAcc, 'fAcc', false),
+        hasExtra, extras: extrasN.map((x, i) => ({ label: x, style: soft(S.fExtra === i), pick: set({ fExtra: i }) })),
+        amt: S.fAmt, setAmt: (e) => { const v = e.target.value.replace(/\D/g, ''); this.setState({ fAmt: v ? Number(v).toLocaleString('id-ID') : '' }); },
+        note: S.fNote, setNote: (e) => this.setState({ fNote: e.target.value }), journal,
+        noRecent: recent.length === 0,
+        recent: recent.slice(0, 6).map((r) => ({ t: r.t, d: r.d, acc: r.acc, amtL: (r.a > 0 ? '+' : '') + rp(r.a), amtStyle: 'font-weight:600;font-size:13px;white-space:nowrap;color:' + (r.a > 0 ? G : '#A33A2B') })),
+        save: () => {
+          const n = Number((S.fAmt || '').replace(/\D/g, ''));
+          if (!n) return this.say('Isi nominal dulu.');
+          const sign = S.fType === 'in' || (S.fType === 'trf' && c.modal) ? 1 : -1;
+          const t = (S.fType === 'mv' ? 'Pindah dana ke ' : '') + c.name + (hasExtra ? ' · ' + extrasN[S.fExtra] : '') + (S.fNote ? ' · ' + S.fNote : '');
+          this.setState({ txs: Object.assign({}, S.txs, { [formEid]: [{ d: '30/4', t, a: sign * n, acc: a.name, g: c.g }].concat(recent) }), fAmt: '', fNote: '' });
+          this.say('Tersimpan. Jurnal: ' + journal);
+        }
+      };
+    }
+
+    // ---------- report data ----------
+    let rep = null, repPers = [], flow = null;
+    // Keluarga
+    if (famT === 'lap') rep = lr('fam', 'Laporan Keluarga · This Year', 'Periode 1 Jan – 30 Apr 2027', 'SPPD Makassar Rp 4,5 jt masuk pemasukan, biaya dinasnya Rp 3,6 jt di Biaya Kerja (selisih +Rp 0,9 jt). Sewa sawah diakui Rp 2,5 jt per bulan. Cicilan pokok motor, angsuran Mbak Wien dan pembelian emas tidak masuk pengeluaran karena mengurangi utang / menambah harta.',
+      [['PEMASUKAN', [['4110 Gaji Ayah', 20000000], ['4120 Gaji / Penghasilan Mama', 12000000], ['4150 Uang Harian SPPD', 1500000], ['4160 Penggantian Biaya Dinas', 3000000], ['4210 Prive dari Pertanian', 15000000], ['4220 Prive dari Laundry', 10000000], ['4510 Sewa Sawah', 10000000], ['4520 Sewa Rumah', 6000000]]],
+       ['PENGELUARAN RUMAH (MALANG)', [['5110 Belanja Dapur', 9600000], ['5120 Makan di Luar', 1600000], ['5210 Kebutuhan Rumah Tangga', 1200000], ['5240 Internet & Pulsa', 300000], ['5311 Listrik – Rumah 1', 1200000], ['5312 Listrik – Rumah 2', 600000], ['5321 PDAM – Rumah 1', 400000], ['5411 SPP Bulanan MAN', 2400000], ['5421 Uang Saku Dafa', 2000000], ['5422 Asrama / Kos / Pondok', 3200000], ['5432 Bimbel / Persiapan Ujian', 1200000], ['5510 Kesehatan & Obat', 800000], ['5520 BPJS Kesehatan', 1200000], ['5610 BBM Harian', 1600000], ['5810 Zakat, Infak & Sedekah', 3200000], ['5820 Sosial, Hadiah & Oleh-oleh', 1500000], ['5840 Pakaian', 1000000], ['5910 Bunga Cicilan', 600000]]],
+       ['BIAYA KERJA (DINAS, SBY)', [['6111 Tiket Pesawat Dinas', 1200000], ['6121 Hotel / Penginapan Dinas', 1800000], ['6131 Makan Dinas', 600000], ['6211 Sewa Kontrakan SBY', 3000000], ['6212 Listrik Kontrakan SBY', 400000], ['6221 Dapur SBY', 1600000], ['6222 Makan di Luar SBY', 1200000], ['6311 Bensin Malang–SBY', 1600000], ['6312 Tol Malang–SBY', 1200000]]]], 'Surplus keluarga');
+    if (famT === 'kas') flow = mkFlow('fam', 'Arus Kas Keluarga · 2027', 29850000, [['Jan', 41.0e6, 13.4e6], ['Feb', 12.0e6, 11.7e6], ['Mar', 17.5e6, 15.7e6], ['Apr', 27.0e6, 12.3e6]],
+      [['OPERASI', [['Gaji, SPPD & prive bisnis', 61500000], ['Sewa sawah (di muka) & sewa rumah', 36000000], ['Pengeluaran rumah & biaya kerja', -46200000]]], ['INVESTASI', [['Pembelian emas', -1100000]]], ['PENDANAAN', [['Cicilan pokok kredit motor', -3800000], ['Angsuran Mbak Wien (4 × Rp 500 rb)', -2000000]]]]);
+    if (famT === 'neraca') rep = nr('fam', 'Neraca Keluarga', { aset: [['1110 Kas Tunai', 1750000], ['1120 Bank BNI – Gaji Ayah', 34400000], ['1121 Bank BNI – Mama', 8000000], ['1122 Bank BNI – Savebox', 18600000], ['1130 Bank Jago', 10000000], ['1140 Tapcash – Mobil 1 & 2', 500000], ['1150 OVO & GoPay', 1000000], ['1211 Piutang – Siyatun', 3000000], ['1310 Emas', 13250000], ['1321 Reksa Dana', 5000000], ['1322 Saham', 3000000], ['1330 Penyertaan Modal – Pertanian', 621000000], ['1340 Penyertaan Modal – Laundry', 45600000], ['1411 Rumah 1 (ditempati, Malang)', 350000000], ['1412 Rumah 2 (disewakan)', 180000000], ['1439 Kendaraan Lain (Motor)', 9000000], ['1440 Sawah Disewakan', 250000000]],
+      kew: [['2120 Kredit Kendaraan', 6500000], ['2210 Sewa Diterima di Muka', 20000000], ['2410 Utang – Mbak Wien', 4000000], ['2420 Utang – Hasna', 2000000]], mod: [['3110 Kekayaan Bersih Awal', 1490300000], ['3120 Surplus/Defisit Berjalan', 31300000]] }, 'Penyertaan modal dicatat sebesar modal yang disetor; laba bisnis yang belum ditarik terlihat di Konsolidasi. Rumah 3–5 dan Mobil 1–2 diisi nilainya saat saldo awal.');
+    if (famT === 'kons') rep = { title: 'Konsolidasi Keluarga & Bisnis', sub: 'Per 30 April 2027 · hasil Jan–Apr 2027',
+      note: 'Penyertaan modal keluarga dieliminasi dengan modal pemilik bisnis; prive dieliminasi dengan pemasukan keluarga.',
+      groups: [
+        { title: 'HARTA & UTANG KELUARGA', rows: rowsOf('fam', [['Kas & bank', 74250000], ['Emas, reksa dana & saham', 21250000], ['Rumah 1 (ditempati)', 350000000], ['Sawah & rumah disewakan', 430000000], ['Kendaraan', 9000000], ['Piutang Siyatun', 3000000], ['Kredit kendaraan', -6500000], ['Utang Mbak Wien & Hasna', -6000000], ['Sewa diterima di muka', -20000000]]), totalLabel: 'Kekayaan bersih keluarga', total: rp(855000000) },
+        { title: 'EKUITAS BISNIS', rows: rowsOf('fam', [['Pertanian (20)', 629100000], ['Laundry (30)', 68000000]]), totalLabel: 'Total ekuitas bisnis', total: rp(697100000) },
+        { title: 'HASIL GABUNGAN JAN–APR', rows: rowsOf('fam', [['Laba Pertanian', 23100000], ['Laba Laundry', 32400000], ['Surplus keluarga (termasuk sewa)', 31300000], ['Eliminasi prive', -25000000]]), totalLabel: 'Surplus konsolidasi', total: rp(61800000) }
+      ], bottomLabel: 'Kekayaan bersih konsolidasi', bottom: rp(1552100000) };
+    // Pertanian
+    if (farmT === 'lr') {
+      const P = [
+        ['MT-1 2026/27', 'Musim MT-1 · 1 Nov 2026 – 28 Feb 2027 · panen Feb', '6.000 kg gabah dari 1,4 ha (4,3 t/ha) × Rp 7.000/kg. Biaya Nov–Des 2026 Rp 8,3 jt masuk saldo awal sebagai Tanaman Dalam Proses (20-1320) dan dibebankan saat panen.', [['PENDAPATAN', [['4110 Penjualan Gabah', 42000000]]], ['BIAYA PRODUKSI', [['5210 Benih', 1800000], ['5220 Pupuk', 4200000], ['5230 Obat & Pestisida', 1500000], ['5130 Biaya Tanam', 3000000], ['5150 Biaya Panen', 4500000], ['5310 Biaya Traktor', 2400000], ['5320 Pengairan', 600000], ['5410 Angkut Panen', 900000]]]]],
+        ['MT-2 2027', 'Musim MT-2 · 1 Mar – 30 Jun 2027 (berjalan)', 'Belum panen. Biaya sampai 30 April Rp 7,4 jt (benih, pupuk, obat, biaya tanam & daud) ditampung di neraca 20-1320 Tanaman Dalam Proses, masuk laba rugi saat panen Juni.', [['PENDAPATAN', []], ['BIAYA PRODUKSI', []]]],
+        ['This Year', 'This Year · 1 Jan – 30 Apr 2027', 'Tahun buku kalender: hanya MT-1 2026/27 yang sudah panen. MT-2 belum panen sehingga biayanya masih di neraca.', [['PENDAPATAN', [['4110 Penjualan Gabah', 42000000]]], ['BIAYA PRODUKSI', [['5210 Benih', 1800000], ['5220 Pupuk', 4200000], ['5230 Obat & Pestisida', 1500000], ['5130 Biaya Tanam', 3000000], ['5150 Biaya Panen', 4500000], ['5310 Biaya Traktor', 2400000], ['5320 Pengairan', 600000], ['5410 Angkut Panen', 900000]]]]]
+      ];
+      const p = P[S.rPer] || P[0];
+      rep = lr('farm', 'Laba Rugi Pertanian · per Musim', p[1], p[2], p[3]);
+      repPers = P.map((x, i) => ({ label: x[0], style: soft(S.rPer === i), pick: set({ rPer: i }) }));
+    }
+    if (farmT === 'kas') flow = mkFlow('farm', 'Arus Kas Pertanian · 2027', 6700000, [['Jan', 0, 4.0e6], ['Feb', 42.0e6, 6.6e6], ['Mar', 0, 0], ['Apr', 0, 15.0e6]],
+      [['OPERASI', [['Penjualan gabah MT-1 (Feb)', 42000000], ['Biaya MT-1 dibayar Jan–Feb', -10600000], ['Biaya MT-2 (yarnen, dibayar saat panen)', 0]]], ['PENDANAAN', [['Prive ke Keluarga', -15000000]]]]);
+    if (farmT === 'neraca') rep = nr('farm', 'Neraca Pertanian', { aset: [['1110 Kas', 2000000], ['1120 Bank BNI – Pertanian', 21100000], ['1320 Tanaman Dalam Proses (MT-2)', 7400000], ['1330 Persediaan Gabah Simpan', 0], ['1510 Tanah Sawah (Utara & Tengah)', 600000000], ['1521 Traktor Tangan', 5000000], ['1522 Pompa Air & Selang', 1800000], ['1590 Akum. Penyusutan', -800000]], kew: [['2110 Utang Toko Tani (yarnen)', 4600000], ['2120 Utang Upah Pekerja (tanam)', 2800000]], mod: [['3110 Modal Pemilik', 621000000], ['3220 Laba Tahun Berjalan', 23100000], ['3120 Prive', -15000000]] });
+    // Laundry
+    if (lauT === 'lr') {
+      const L = [['PENDAPATAN', '4110 Laundry Kiloan', 57900000, 15200000], ['PENDAPATAN', '4120 Laundry Satuan', 10100000, 2650000], ['PENDAPATAN', '4130 Biaya Express', 2200000, 600000],
+        ['BIAYA LANGSUNG', '5110 Sabun & Pengharum', 5600000, 1450000], ['BIAYA LANGSUNG', '5120 Bungkus (Plastik & Hanger)', 1600000, 400000], ['BIAYA LANGSUNG', '5130 Gas LPG', 2350000, 600000], ['BIAYA LANGSUNG', '5150 PDAM', 1400000, 350000], ['BIAYA LANGSUNG', '5140 Listrik', 4700000, 1200000],
+        ['BEBAN OPERASIONAL', '6110 Gaji Pekerja', 18000000, 4500000, true], ['BEBAN OPERASIONAL', '6330 Penyusutan', 3000000, 750000, true], ['BEBAN OPERASIONAL', '6990 Biaya Lain-lain', 1150000, 300000]];
+      const mv = (l, mi) => { if (mi === 4) return l[2]; if (mi === 3) return l[3]; const rem = l[2] - l[3]; if (l[4]) return rem / 3; const j = Math.round(rem * 0.32 / 1000) * 1000, f = Math.round(rem * 0.318 / 1000) * 1000; return [j, f, rem - j - f][mi]; };
+      const pi = [4, 0, 1, 2, 3][S.rPer] !== undefined ? [4, 0, 1, 2, 3][S.rPer] : 4;
+      const grp = ['PENDAPATAN', 'BIAYA LANGSUNG', 'BEBAN OPERASIONAL'].map((g) => [g, L.filter((l) => l[0] === g).map((l) => [l[1], mv(l, pi)])]);
+      rep = lr('laundry', 'Laba Rugi Laundry', pi === 4 ? 'This Year · 1 Jan – 30 Apr 2027' : 'Bulan ' + ['Januari', 'Februari', 'Maret', 'April'][pi] + ' 2027', 'Pendapatan diakui saat nota dibuat; nota belum lunas tercatat sebagai piutang.', grp);
+      repPers = ['This Year', 'Jan', 'Feb', 'Mar', 'Apr'].map((l, i) => ({ label: l, style: soft(S.rPer === i), pick: set({ rPer: i }) }));
+    }
+    if (lauT === 'neraca') rep = nr('laundry', 'Neraca Laundry · This Year', { aset: [['1110 Kas Laci', 1250000], ['1130 Rekening Bank Laundry', 24630000], ['1210 Piutang Pelanggan', 420000], ['1510 Mesin Cuci & Pengering', 45000000], ['1590 Akum. Penyusutan', -3000000]], kew: [['2110 Utang Pemasok', 300000]], mod: [['3110 Modal Pemilik', 45600000], ['3220 Laba Tahun Berjalan', 32400000], ['3120 Prive', -10000000]] });
+    // Generic business (computed from its transactions)
+    if (genT === 'lr' || genT === 'neraca' || genT === 'kas') {
+      const tx = S.txs[S.biz] || [];
+      const by = (pred) => { const m = {}; tx.filter(pred).forEach((t) => { m[t.t.split(' · ')[0]] = (m[t.t.split(' · ')[0]] || 0) + Math.abs(t.a); }); return Object.keys(m).map((k) => [k, m[k]]); };
+      const pend = by((t) => t.g === '4'), bb = by((t) => '567'.indexOf(t.g) >= 0);
+      const net = sum(pend) - sum(bb);
+      const modal = tx.filter((t) => t.g === 't' && t.a > 0).reduce((s, t) => s + t.a, 0), prive = tx.filter((t) => t.g === 't' && t.a < 0).reduce((s, t) => s - t.a, 0);
+      const cash = tx.reduce((s, t) => s + t.a, 0);
+      if (genT === 'lr') rep = lr(S.biz, 'Laba Rugi ' + bizEnt.name, 'This Year 2027 · dihitung dari transaksi', tx.length ? 'Laporan otomatis dari COA template; tanpa program ulang.' : 'Belum ada transaksi. Catat di tab Catat, laporan langsung terisi.', [['PENDAPATAN', pend], ['BIAYA & BEBAN', bb]]);
+      if (genT === 'neraca') rep = nr(S.biz, 'Neraca ' + bizEnt.name, { sub: 'Per hari ini', aset: [['Kas & bank', cash]], kew: [], mod: [['Modal Pemilik', modal], ['Prive', -prive], ['Laba Tahun Berjalan', net]] }, 'Dihitung otomatis dari transaksi.');
+      if (genT === 'kas') flow = mkFlow(S.biz, 'Arus Kas ' + bizEnt.name, 0, [['2027', tx.filter((t) => t.a > 0).reduce((s, t) => s + t.a, 0), tx.filter((t) => t.a < 0).reduce((s, t) => s - t.a, 0)]], [['OPERASI', [['Pendapatan diterima', sum(pend)], ['Biaya dibayar', -sum(bb)]]], ['PENDANAAN', [['Setoran modal', modal], ['Prive', -prive]]]]);
+    }
+
+    // ---------- Musim & Petak ----------
+    const musim = [
+      { name: 'MT-1 2026/27 · 1 Nov – 28 Feb', status: 'Selesai', chip: chip('#EEF1EF', M), info: 'Petak Utara + Tengah (1,4 ha) · tanam 10 Nov 2026 · panen 18 Feb 2027 · biaya 2026 dari saldo awal', k1: 'Biaya', v1: 'Rp 18,9 jt', k2: 'Hasil', v2: '6.000 kg', k3: 'Laba garap', v3: 'Rp 23,1 jt', go: set({ farmTab: 'lr', rPer: 0 }) },
+      { name: 'MT-2 2027 · 1 Mar – 30 Jun', status: 'Berjalan', chip: chip('#E3F0EA', '#174F3A'), info: 'Petak Utara + Tengah · tanam 12 Mar · perkiraan panen 20 Jun · biaya ditampung di Tanaman Dalam Proses', k1: 'Realisasi', v1: 'Rp 7,4 jt', k2: 'Target', v2: '6.000 kg', k3: 'Anggaran', v3: 'Rp 19 jt', go: set({ farmTab: 'lr', rPer: 1 }) },
+      { name: 'MT-3 2027 · 1 Jul – 30 Okt', status: 'Rencana', chip: chip('#E6EBE7', M), info: 'Petak Utara + Tengah · tanggal musim bisa diubah sesuai jadwal air', k1: 'Anggaran', v1: 'Rp 19 jt', k2: 'Target', v2: '5.500 kg', k3: 'Tahun buku', v3: '2027', go: set({ farmTab: 'lr', rPer: 2 }) },
+      { name: 'MT-1 2027/28 · 1 Nov – 29 Feb', status: 'Rencana', chip: chip('#E6EBE7', M), info: 'Melintasi tahun: biaya Nov–Des 2027 tetap di neraca 31 Des, laba masuk tahun buku 2028', k1: 'Anggaran', v1: 'Rp 19 jt', k2: 'Target', v2: '6.000 kg', k3: 'Tahun buku', v3: '2028', go: set({ farmTab: 'lr', rPer: 2 }) }
+    ];
+    const petak = [
+      { name: 'Petak Utara', status: 'Digarap sendiri', chip: chip('#E3F0EA', '#174F3A'), info: '0,8 ha · sawah irigasi teknis', k1: 'Biaya MT-1', v1: 'Rp 10,2 jt', k2: 'Hasil', v2: '3.600 kg', k3: 'Laba', v3: 'Rp 15,0 jt', isSewa: false },
+      { name: 'Petak Tengah', status: 'Digarap sendiri', chip: chip('#E3F0EA', '#174F3A'), info: '0,6 ha · sawah irigasi teknis', k1: 'Biaya MT-1', v1: 'Rp 8,7 jt', k2: 'Hasil', v2: '2.400 kg', k3: 'Laba', v3: 'Rp 8,1 jt', isSewa: false }
+    ];
+
+    // ---------- Laundry proses ----------
+    const stages = ['Nota/Timbang', 'Antri', 'Cuci', 'Jemur', 'Setrika', 'Antar', 'Bayar'];
+    const stageChips = [{ label: 'Semua', i: -1 }].concat(stages.map((s, i) => ({ label: s, i }))).map((s) => {
+      const on = s.i === 0 ? S.lMode === 'nota' : S.lMode === 'list' && S.stageSel === s.i;
+      const cnt = s.i === -1 ? S.orders.length : s.i === 0 ? '+' : S.orders.filter((o) => o.st === s.i).length;
+      return { label: s.label, count: String(cnt), style: 'flex:none;height:40px;display:flex;align-items:center;gap:6px;padding:0 12px;border-radius:20px;font-size:12px;font-weight:600;white-space:nowrap;' + (on ? 'border:1px solid ' + G + ';background:' + G + ';color:#FFFFFF' : 'border:1px solid #CBD3CE;background:#FFFFFF;color:#15211C'),
+        countStyle: 'min-width:18px;height:18px;border-radius:9px;font-size:11px;display:flex;align-items:center;justify-content:center;' + (on ? 'background:#FFFFFF;color:#1F6B4F' : 'background:#E6EBE7;color:#15211C'),
+        pick: s.i === 0 ? set({ lMode: 'nota', saved: false, qty: { cks: 0, cs: 0, bc: 0, sp: 0 }, cust: '', phone: '', pay: 'lunas' }) : set({ lMode: 'list', stageSel: s.i }) };
+    });
+    const list = S.orders.filter((o) => S.stageSel === -1 || o.st === S.stageSel);
+    const orders = list.map((o) => ({
+      no: o.no, cust: o.cust, desc: o.desc, totalLabel: rp(o.total), stageLabel: stages[o.st], chip: o.st === 6 ? chip('#FCEFE2', '#9A4F0F') : chip('#E3F0EA', '#174F3A'),
+      payLabel: o.paid ? 'Lunas' : o.dp ? 'DP ' + rp(o.dp) : 'Belum bayar', payStyle: 'font-weight:500;font-size:12px;color:' + (o.paid ? G : '#9A4F0F'),
+      segs: stages.map((s, i) => 'flex:1;height:5px;border-radius:3px;background:' + (i <= o.st ? G : '#E2E7E3')),
+      canWa: o.st === 5,
+      nextLabel: o.st < 6 ? '→ ' + stages[o.st + 1] : (o.paid ? 'Serahkan & selesai' : 'Terima bayar & selesai'),
+      wa: () => this.say('WhatsApp ke ' + o.cust + ': "Cucian ' + o.no + ' sedang diantar / siap diambil."'),
+      next: () => {
+        if (o.st < 6) { this.setState({ orders: S.orders.map((x) => (x.no === o.no ? Object.assign({}, x, { st: x.st + 1 }) : x)) }); this.say(o.no + ' pindah ke tahap ' + stages[o.st + 1] + ' · dicatat jam & petugas.'); }
+        else { this.setState({ orders: S.orders.filter((x) => x.no !== o.no), done: S.done + 1 }); this.say(o.paid ? o.no + ' selesai & diserahkan.' : o.no + ' dibayar. Jurnal: D 30-1110 Kas Laci / K 30-1210 Piutang Pelanggan' + rp(o.total - (o.dp || 0)) + '.'); }
+      }
+    }));
+    const svc = [
+      { id: 'cks', name: 'Cuci Kering Setrika', unit: 'kg', step: 0.5, price: 8000 },
+      { id: 'cs', name: 'Setrika Saja', unit: 'kg', step: 0.5, price: 5000 },
+      { id: 'bc', name: 'Bed Cover', unit: 'pcs', step: 1, price: 25000 },
+      { id: 'sp', name: 'Cuci Sepatu', unit: 'psg', step: 1, price: 30000 }
+    ];
+    const setQ = (id, v) => this.setState({ qty: Object.assign({}, S.qty, { [id]: Math.max(0, v) }) });
+    let total = 0; const lines = [];
+    const services = svc.map((s) => {
+      const q = S.qty[s.id] || 0; const sub = q * s.price; total += sub;
+      if (q > 0) lines.push({ text: s.name + ' ' + String(q).replace('.', ',') + ' ' + s.unit, sub: rp(sub) });
+      return { name: s.name, priceLabel: rp(s.price) + ' / ' + s.unit, qtyLabel: String(q).replace('.', ',') + ' ' + s.unit, inc: () => setQ(s.id, q + s.step), dec: () => setQ(s.id, q - s.step) };
+    });
+    const payNames = { lunas: 'Lunas', dp: 'DP', nanti: 'Bayar nanti' };
+    const pays = Object.keys(payNames).map((k) => ({ label: payNames[k], style: pill(S.pay === k).replace('flex:none;', ''), pick: set({ pay: k }) }));
+    const durations = [['Antri', 1.2, '1,2 jam'], ['Cuci', 1.5, '1,5 jam'], ['Jemur', 6, '6 jam'], ['Setrika', 2, '2 jam'], ['Antar', 3, '3 jam'], ['Bayar', 4, '0,5 hari']].map((d) => ({ s: d[0], v: d[2], bar: 'height:100%;background:' + (d[1] >= 6 ? '#D9822B' : G) + ';width:' + Math.round(d[1] / 6 * 100) + '%' }));
+    const pendingCount = S.review.filter((r) => r.st === 'p').length;
+    const checkedIds = Object.keys(S.checked).filter((k) => S.checked[k]);
+    const setSt = (st, msg) => { if (!checkedIds.length) return this.say('Pilih transaksi dulu.'); this.setState({ review: S.review.map((r) => (S.checked[r.id] ? Object.assign({}, r, { st }) : r)), checked: {} }); this.say(msg.replace('#', checkedIds.length)); };
+    const review = S.review.map((r) => ({
+      date: r.date, who: r.who, desc: r.desc, note: r.note || '', amtLabel: (r.amt > 0 ? '+' : '') + rp(r.amt),
+      amtStyle: 'font-weight:600;white-space:nowrap;color:' + (r.amt > 0 ? G : '#A33A2B'), isChecked: !!S.checked[r.id], locked: r.st === 'a',
+      statusLabel: r.st === 'a' ? 'Disetujui · terkunci' : r.st === 'f' ? 'Bermasalah · perlu klarifikasi' : 'Belum ditinjau',
+      chip: r.st === 'a' ? chip('#E3F0EA', '#174F3A') : r.st === 'f' ? chip('#F8E5E2', '#A33A2B') : chip('#FCEFE2', '#9A4F0F'),
+      toggle: () => this.setState({ checked: Object.assign({}, S.checked, { [r.id]: !S.checked[r.id] }) })
+    }));
+
+    // ---------- Setting: akun & matriks ----------
+    const FEAT = [['KELUARGA', 'Catat transaksi'], ['KELUARGA', 'Laporan & neraca'], ['PERTANIAN', 'Catat, musim & petak'], ['PERTANIAN', 'Laporan'], ['LAUNDRY', 'Proses (nota s/d bayar)'], ['LAUNDRY', 'Review'], ['LAUNDRY', 'Laporan'], ['BERANDA', 'Dashboard & konsolidasi'], ['SETTING', 'Pengguna & akses'], ['SETTING', 'COA & bisnis']];
+    const cellStyle = (v, dim) => 'width:44px;height:32px;flex:none;border-radius:8px;font-size:11px;font-weight:700;' + (dim ? 'opacity:.45;' : '') + (v === 'RW' ? 'border:1px solid ' + G + ';background:' + G + ';color:#FFFFFF' : v === 'R' ? 'border:1px solid #9DB8D9;background:#E4ECF7;color:#1D4E89' : 'border:1px solid #D5DAD6;background:#F4F6F3;color:#5B6660');
+    const mxHead = S.users.map((u) => ({ name: u.name.slice(0, 6), style: 'width:44px;flex:none;text-align:center;font-size:11px;font-weight:700;' + (u.active ? 'color:#15211C' : 'color:#9AA59F') }));
+    const cyc = { RW: 'R', R: 'No', No: 'RW' };
+    const mxRows = FEAT.map((f, fi) => ({ grp: f[0], name: f[1], cells: S.users.map((u, ui) => ({ v: u.perm[fi], aria: u.name + ' ' + f[1] + ': ' + u.perm[fi], style: cellStyle(u.perm[fi], !u.active),
+      pick: () => { if (u.fixed) return this.say('Admin selalu punya akses penuh.'); this.setState({ users: S.users.map((x, j) => (j === ui ? Object.assign({}, x, { perm: x.perm.map((p, k) => (k === fi ? cyc[p] : p)) }) : x)) }); } })) }));
+    const users = S.users.map((u, i) => ({
+      name: u.name, email: u.email, role: u.active ? u.role : u.role + ' · nonaktif', canToggle: !u.fixed,
+      chip: 'font-size:10px;font-weight:600;padding:2px 6px;border-radius:5px;margin-left:4px;' + (u.active ? 'background:#E3F0EA;color:#174F3A' : 'background:#EEF1EF;color:' + M),
+      btnLabel: u.active ? 'Nonaktifkan' : 'Aktifkan',
+      btnStyle: 'flex:none;height:34px;padding:0 10px;border-radius:10px;font-size:12px;font-weight:600;background:#FFFFFF;' + (u.active ? 'border:1px solid #A33A2B;color:#A33A2B' : 'border:1px solid ' + G + ';color:' + G),
+      toggle: () => { this.setState({ users: S.users.map((x, j) => (j === i ? Object.assign({}, x, { active: !x.active }) : x)) }); this.say(u.name + (u.active ? ' dinonaktifkan. Riwayat input tetap tersimpan.' : ' diaktifkan kembali.')); }
+    }));
+    const nuS = S.nu;
+    const nu = {
+      name: nuS.name, email: nuS.email,
+      setName: (e) => this.setState({ nu: Object.assign({}, nuS, { name: e.target.value }) }), setEmail: (e) => this.setState({ nu: Object.assign({}, nuS, { email: e.target.value }) }),
+      tpls: Object.keys(this.TPL).map((k) => ({ label: k, style: soft(nuS.tpl === k), pick: () => this.setState({ nu: Object.assign({}, nuS, { tpl: k }) }) })),
+      cancel: set({ addUser: false }),
+      save: () => { if (!nuS.name || nuS.email.indexOf('@') < 0) return this.say('Isi nama dan email Gmail.'); if (S.users.length >= 5) return this.say('Mockup dibatasi 5 kolom pengguna; aplikasi asli menampilkan matriks per pengguna.');
+        this.setState({ users: S.users.concat([{ name: nuS.name, email: nuS.email, role: nuS.tpl, active: true, perm: this.TPL[nuS.tpl].slice() }]), addUser: false, nu: { name: '', email: '', tpl: 'Lihat saja' } });
+        this.say(nuS.name + ' ditambahkan dengan template ' + nuS.tpl + '. Atur detail di matriks.'); }
+    };
+
+    // ---------- Setting: COA ----------
+    const coaEid = ENT[S.coaEnt] ? S.coaEnt : 'fam';
+    const coaList = S.coa[coaEid];
+    const coa = coaList.map((a) => a.h
+      ? { code: code(coaEid, a.n), name: a.name, tag: '', newStyle: 'display:none', rowStyle: 'display:flex;gap:10px;padding:12px 0 6px;font-size:12px;font-weight:700;letter-spacing:.04em;color:#174F3A;border-bottom:1px solid #E2E7E3', codeStyle: 'min-width:72px' }
+      : { code: code(coaEid, a.n), name: a.name, tag: S.newCodes[coaEid + a.n] ? 'baru' : '', newStyle: S.newCodes[coaEid + a.n] ? chip('#E3F0EA', '#174F3A') : 'display:none', rowStyle: 'display:flex;gap:10px;align-items:center;padding:7px 0;font-size:13px;border-bottom:1px solid #F1F3F1', codeStyle: 'min-width:72px;color:' + M + ';font-variant-numeric:tabular-nums;font-size:12px' });
+    const coaEnts = S.ents.map((e) => ({ label: e.name, style: seg(coaEid === e.id), pick: set({ coaEnt: e.id }) }));
+    const coaInfo = 'Kode = ' + ENT[coaEid].code + '-xxxx · ' + coaList.filter((a) => !a.h).length + ' akun · digit pertama: 1 Aset, 2 Kewajiban, 3 Ekuitas, 4 Pendapatan, 5–7 Biaya/Beban';
+    const GN = { '1': 'Aset', '2': 'Kewajiban', '3': 'Ekuitas', '4': 'Pendapatan', '5': 'Biaya', '6': 'Beban Op.', '7': 'Lain-lain' };
+    const coaGroups = Object.keys(GN).map((g) => ({ label: g + ' ' + GN[g], style: soft(S.cGroup === g), pick: set({ cGroup: g }) }));
+    const inG = coaList.filter((a) => !a.h && a.n[0] === S.cGroup).map((a) => Number(a.n));
+    const nextN = String(inG.length ? Math.max.apply(null, inG.filter((x) => x % 100 < 90).concat([Number(S.cGroup) * 1000 + 100])) + 10 : Number(S.cGroup) * 1000 + 110);
+    const addCoa = () => {
+      const name = (S.cName || '').trim(); if (!name) return this.say('Isi nama akun dulu.');
+      let lst = coaList.slice();
+      if (!lst.some((a) => a.h && a.n[0] === S.cGroup)) lst.push({ n: S.cGroup + '000', name: GN[S.cGroup].toUpperCase(), h: true });
+      lst.push({ n: nextN, name }); lst.sort((x, y) => Number(x.n) - Number(y.n));
+      this.setState({ coa: Object.assign({}, S.coa, { [coaEid]: lst }), cName: '', newCodes: Object.assign({}, S.newCodes, { [coaEid + nextN]: true }) });
+      this.say('Akun ' + code(coaEid, nextN) + ' ' + name + ' ditambahkan dan langsung muncul di menu Catat.');
+    };
+
+    // ---------- Setting: bisnis ----------
+    const TPLC = {
+      'Jasa umum': [['1000','ASET',1],['1110','Kas'],['1120','Bank'],['1210','Piutang Usaha'],['1510','Peralatan'],['1590','Akum. Penyusutan'],['2000','KEWAJIBAN',1],['2110','Utang Usaha'],['2310','Pinjaman'],['3000','EKUITAS',1],['3110','Modal Pemilik'],['3120','Prive'],['3210','Laba Ditahan'],['3220','Laba Tahun Berjalan'],['4000','PENDAPATAN',1],['4110','Pendapatan Usaha'],['4910','Pendapatan Lain'],['5000','BIAYA LANGSUNG',1],['5110','Bahan Habis Pakai'],['6000','BEBAN OPERASIONAL',1],['6110','Gaji'],['6120','Listrik & Air'],['6130','Perawatan'],['6150','Penyusutan'],['6910','Beban Lain']],
+      'Dagang': [['1000','ASET',1],['1110','Kas'],['1120','Bank'],['1210','Piutang Usaha'],['1310','Persediaan Barang'],['1510','Peralatan'],['1590','Akum. Penyusutan'],['2000','KEWAJIBAN',1],['2110','Utang Pemasok'],['3000','EKUITAS',1],['3110','Modal Pemilik'],['3120','Prive'],['3220','Laba Tahun Berjalan'],['4000','PENDAPATAN',1],['4110','Penjualan'],['4810','Retur & Diskon'],['5000','HARGA POKOK',1],['5110','Harga Pokok Penjualan'],['6000','BEBAN OPERASIONAL',1],['6110','Gaji'],['6120','Listrik & Air'],['6140','Transport & Kirim'],['6910','Beban Lain']],
+      'Kosong': [['1000','ASET',1],['1110','Kas'],['2000','KEWAJIBAN',1],['3000','EKUITAS',1],['3110','Modal Pemilik'],['3120','Prive'],['4000','PENDAPATAN',1],['5000','BIAYA',1],['6000','BEBAN OPERASIONAL',1]]
+    };
+    const nbS = S.nb;
+    const MODS = ['Proses order bertahap', 'Musim & petak', 'Kontrak sewa', 'Stok barang'];
+    const suggest = String(Math.max.apply(null, S.ents.map((e) => Number(e.code))) + 10);
+    const nb = {
+      name: nbS.name, code: nbS.code, suggest,
+      setName: (e) => this.setState({ nb: Object.assign({}, nbS, { name: e.target.value }) }),
+      setCode: (e) => this.setState({ nb: Object.assign({}, nbS, { code: e.target.value.replace(/\D/g, '').slice(0, 2) }) }),
+      tpls: Object.keys(TPLC).map((k) => ({ label: k, style: soft(nbS.tpl === k), pick: () => this.setState({ nb: Object.assign({}, nbS, { tpl: k }) }) })),
+      mods: MODS.map((m) => ({ label: m, style: soft(!!nbS.mods[m]), pick: () => this.setState({ nb: Object.assign({}, nbS, { mods: Object.assign({}, nbS.mods, { [m]: !nbS.mods[m] }) }) }) })),
+      save: () => {
+        const name = nbS.name.trim(), cd = nbS.code || suggest;
+        if (!name || !/^\d{2}$/.test(cd)) return this.say('Isi nama bisnis dan kode 2 angka (mis. ' + suggest + ').');
+        if (S.ents.some((e) => e.code === cd)) return this.say('Kode ' + cd + ' sudah dipakai.');
+        const id = 'b' + (S.ents.length + 1);
+        const mods = MODS.filter((m) => nbS.mods[m]);
+        const famC = S.coa.fam.slice();
+        const nPen = String(Math.max.apply(null, famC.filter((a) => a.n.slice(0, 2) === '13').map((a) => Number(a.n))) + 10);
+        const nPri = String(Math.max.apply(null, famC.filter((a) => a.n.slice(0, 2) === '42').map((a) => Number(a.n))) + 10);
+        famC.push({ n: nPen, name: 'Penyertaan Modal – ' + name }, { n: nPri, name: 'Prive dari ' + name }); famC.sort((x, y) => Number(x.n) - Number(y.n));
+        const nc = Object.assign({}, S.newCodes, { ['fam' + nPen]: true, ['fam' + nPri]: true });
+        this.setState({
+          ents: S.ents.concat([{ id, code: cd, name, kind: 'generic', desc: 'Template ' + nbS.tpl + (mods.length ? ' · modul: ' + mods.join(', ') : '') }]),
+          coa: Object.assign({}, S.coa, { [id]: TPLC[nbS.tpl].map((a) => (a[2] ? { n: a[0], name: a[1], h: true } : { n: a[0], name: a[1] })), fam: famC }),
+          txs: Object.assign({}, S.txs, { [id]: [] }), newCodes: nc, nb: { name: '', code: '', tpl: 'Jasa umum', mods: {} }
+        });
+        this.say(name + ' (' + cd + ') dibuat. Buka menu Bisnis › ' + name + '. COA Keluarga ditambah 10-' + nPen + ' & 10-' + nPri + '.');
+      }
+    };
+    const entList = S.ents.map((e) => ({ code: e.code, name: e.name, desc: e.desc }));
+    const settings = [
+      ['Rekening kas & bank', 'Hubungkan tiap rekening ke akun COA kas/bank'],
+      ['Saldo awal 1 Januari 2027', 'Kas, bank, aset, utang, piutang per entitas'],
+      ['Layanan & harga laundry', '4 layanan · kiloan, satuan, express'],
+      ['Tahap proses laundry', '7 tahap · bisa diubah urutan & nama'],
+      ['Periode & tutup buku', 'Kunci bulan yang sudah direview · tutup tahun'],
+      ['Printer nota', 'Referensi Panda PRJ-58B · 58 mm · RawBT'],
+      ['Backup & ekspor', 'Google Drive · ekspor Excel/PDF'],
+      ['Log aktivitas', 'Siapa mengubah apa dan kapan'],
+      ['Daftar aset', 'Tanah, rumah, mesin · entitas pemakai, PBB, penyusutan']
+    ].map((s, i) => ({ t: s[0], d: s[1], pick: set({ lainSel: i }) }));
+    const ok = 'flex:none;font-size:11px;font-weight:600;padding:3px 8px;border-radius:6px;white-space:nowrap;background:#E3F0EA;color:#174F3A';
+    const mute = 'flex:none;font-size:11px;font-weight:600;padding:3px 8px;border-radius:6px;white-space:nowrap;background:#E6EBE7;color:#5B6660';
+    const warn = 'flex:none;font-size:11px;font-weight:600;padding:3px 8px;border-radius:6px;white-space:nowrap;background:#FBEBD9;color:#8A4B12';
+    const num = 'flex:none;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right';
+    const rowSt = 'width:100%;min-height:52px;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border:none;border-bottom:1px solid #EEF1EF;background:transparent;color:#15211C;font-family:inherit';
+    const R = (a, b, v, vStyle, pick) => ({ a, b, v, vStyle: vStyle || num, tap: !!pick, still: !pick, pick: pick || null, rowStyle: rowSt });
+    const B = (label, act, primary) => ({ label, pick: typeof act === 'function' ? act : () => this.say(act),
+      style: 'min-height:48px;border-radius:12px;font-weight:600;font-size:13px;padding:0 8px;' + (primary ? 'border:none;background:' + G + ';color:#FFFFFF' : 'border:1px solid ' + G + ';background:#FFFFFF;color:' + G) });
+    const stg = ['Nota/Timbang', 'Antri', 'Cuci', 'Jemur', 'Setrika', 'Antar', 'Bayar'];
+    const stgD = ['Berat, layanan, pelanggan, cetak nota', 'Menunggu mesin kosong', 'Mesin cuci & pengering', 'Jemur / pengeringan', 'Setrika & lipat · packing', 'Antar atau siap diambil', 'Pelunasan · nota selesai'];
+    const LAIN = [
+      { intro: 'Tiap rekening terhubung ke satu akun COA kas/bank. Saldo per 30 April 2027.',
+        secs: [{ title: 'KELUARGA (10)', rows: [R('Kas Tunai', '10-1110', rp(1750000)), R('BNI – Gaji Ayah', '10-1120 · ****4821', rp(34400000)), R('BNI – Mama', '10-1121 · ****1190', rp(8000000)), R('BNI – Savebox', '10-1122', rp(18600000)), R('Bank Jago', '10-1130', rp(10000000)), R('Tapcash Mobil 1 / 2', '10-1140 / 10-1141', rp(500000)), R('OVO', '10-1150', rp(200000)), R('GoPay Ayah / Mama', '10-1151 / 10-1152', rp(800000))] },
+          { title: 'PERTANIAN (20)', rows: [R('Kas', '20-1110', rp(2000000)), R('BNI – Pertanian', '20-1120 · ****5530', rp(21100000))] },
+          { title: 'LAUNDRY (30)', rows: [R('Kas Laci', '30-1110 · ditutup tiap malam', rp(1250000)), R('Kas Kecil', '30-1120', rp(0)), R('Rekening Bank Laundry', '30-1130 · isi nama bank', rp(24630000)), R('QRIS / E-wallet', '30-1140', rp(0))] }],
+        note: 'Total semua rekening Rp 123.230.000, sama dengan angka Total kas di Beranda. Isi ulang Tapcash/OVO/GoPay = Pindah Rekening.',
+        btns: [B('+ Tambah rekening', 'Tambah rekening: nama, entitas, 4 digit akhir nomor rekening. Akun COA 11xx dibuat otomatis.', true), B('Transfer antar rekening', 'Transfer: pilih rekening asal & tujuan. Antar entitas otomatis jadi Penyertaan Modal / Prive.')] },
+      { intro: 'Diisi sekali saat mulai 1 Januari 2027. Setelah dikunci, perubahan hanya lewat jurnal koreksi.',
+        secs: [{ title: 'KELUARGA (10)', rows: [R('Kas & bank', '10-11xx', rp(29850000)), R('Piutang Siyatun', '10-1211', rp(3000000)), R('Utang Mbak Wien / Hasna', '10-2410 / 10-2420', rp(8000000)), R('Kekayaan Bersih Awal', '10-3110 · selisih aset − utang', rp(1490300000)), R('Status', 'Debit = Kredit', 'Seimbang · dikunci', ok)] },
+          { title: 'PERTANIAN (20)', rows: [R('Kas & bank', '20-11xx', rp(6700000)), R('Tanaman Dalam Proses', '20-1320 · biaya MT-1 Nov–Des 2026', rp(8300000)), R('Tanah Sawah', '20-1510 · Utara & Tengah', rp(600000000)), R('Alat & mesin (nilai buku)', '20-152x − 20-1590 · lihat tab Alat', rp(6000000)), R('Modal Pemilik', '20-3110', rp(621000000)), R('Status', 'Debit = Kredit', 'Seimbang · dikunci', ok)] },
+          { title: 'LAUNDRY (30)', rows: [R('Kas & bank', '30-11xx', rp(880000)), R('Mesin Cuci & Pengering', '30-1510', rp(45000000)), R('Status', 'Debit = Kredit', 'Seimbang · dikunci', ok)] }],
+        note: 'Aplikasi menolak menyimpan saldo awal yang tidak seimbang.',
+        btns: [B('Buka kunci', 'Hanya Admin. Membuka kunci saldo awal tercatat di Log aktivitas.'), B('Impor dari Excel', 'Unduh template Excel, isi, lalu unggah dari Drive.')] },
+      { intro: 'Harga dipakai otomatis di Nota. Tiap layanan terhubung ke akun pendapatan.',
+        secs: [{ title: 'LAYANAN', rows: [R('Cuci Kering Setrika', '30-4110 · selesai 2 hari', rp(8000) + '/kg'), R('Setrika Saja', '30-4110 · selesai 2 hari', rp(5000) + '/kg'), R('Bed Cover', '30-4120 · selesai 3 hari', rp(25000) + '/pcs'), R('Cuci Sepatu', '30-4120 · selesai 3 hari', rp(30000) + '/psg')] },
+          { title: 'TAMBAHAN', rows: [R('Express', '30-4130 · selesai 1 hari', '+50%'), R('Antar-jemput', '30-4140 · radius 3 km', rp(5000) + '/order'), R('Minimal timbang', 'Di bawah ini dihitung minimal', '3 kg')] }],
+        note: 'Perubahan harga berlaku untuk nota baru. Nota lama tetap memakai harga saat dibuat.',
+        btns: [B('+ Tambah layanan', 'Tambah layanan: nama, satuan, harga, lama selesai, akun pendapatan.', true), B('Diskon member', 'Atur potongan member (dicatat ke 30-4810 Diskon).')] },
+      { intro: 'Ketuk tahap untuk mengaktifkan atau melewatinya. Tiap perpindahan tahap mencatat jam dan petugas.',
+        secs: [{ title: 'URUTAN TAHAP', rows: stg.map((n, i) => { const fixed = i === 0 || i === 6; const off = !!S.offStages[n];
+          return R((i + 1) + '. ' + n, stgD[i], fixed ? 'Wajib' : off ? 'Dilewati' : 'Aktif', fixed ? mute : off ? warn : ok,
+            fixed ? null : () => { this.setState({ offStages: Object.assign({}, S.offStages, { [n]: !off }) }); this.say(n + (off ? ' diaktifkan lagi.' : ' dilewati: order langsung pindah ke tahap berikutnya.')); }); }) }],
+        note: 'Nota/Timbang dan Bayar wajib karena keduanya membuat jurnal.',
+        btns: [B('Ubah urutan', 'Tahan & geser tahap untuk mengubah urutan.'), B('+ Tahap baru', 'Tambah tahap, mis. "Quality check" sebelum Antar.', true)] },
+      { intro: 'Bulan yang dikunci tidak bisa diubah lagi. Kunci setelah review mingguan selesai.',
+        secs: [{ title: 'TAHUN 2027', rows: [R('Januari', 'Dikunci 3/2 oleh Anda', 'Terkunci', ok), R('Februari', 'Dikunci 2/3 oleh Anda', 'Terkunci', ok), R('Maret', 'Dikunci 4/4 oleh Anda', 'Terkunci', ok),
+          S.lockApr ? R('April', 'Dikunci hari ini oleh Anda', 'Terkunci', ok) : R('April', '7 transaksi laundry menunggu review', 'Terbuka', warn), R('Mei – Desember', '', 'Belum mulai', mute)] },
+          { title: 'TUTUP TAHUN', rows: [R('Tutup buku 2027', 'Laba dipindah ke Laba Ditahan (x-3210)', 'Setelah Des', mute)] }],
+        note: 'Koreksi pada bulan terkunci dibuat sebagai jurnal penyesuaian di bulan berjalan.',
+        btns: [B(S.lockApr ? 'April terkunci' : 'Kunci April', () => { if (S.lockApr) return this.say('April sudah terkunci.'); this.setState({ lockApr: true }); this.say('April dikunci. 7 transaksi review ikut disetujui · tercatat di Log aktivitas.'); }, true), B('Buka kunci bulan', 'Hanya Admin, wajib isi alasan.')] },
+      { intro: 'Printer belum dibeli. Aplikasi memakai profil referensi; printer 58 mm ESC/POS lain juga bisa, cukup pilih profil yang cocok.',
+        secs: [{ title: 'PROFIL PRINTER', rows: [R('Panda PRJ-58B (referensi)', '58 mm · 32 kolom · ESC/POS · 203 dpi', 'Dipakai', ok), R('Generik 58 mm ESC/POS', 'Untuk merek lain', 'Pilih', mute), R('Generik 80 mm ESC/POS', '48 kolom', 'Pilih', mute)] },
+          { title: 'STATUS', rows: [R('Belum ada printer', 'Nota tetap bisa dikirim lewat WhatsApp', 'Belum terhubung', mute)] },
+          { title: 'CARA KONEKSI', rows: [['RawBT', 'Lewat aplikasi RawBT', 'Utama · Bluetooth biasa (SPP)'], ['BLE', 'Bluetooth langsung', 'Bonus, jika printer mendukung BLE']].map((m) =>
+            R(m[1], m[2], S.prMode === m[0] ? 'Dipilih' : 'Pilih', S.prMode === m[0] ? ok : mute, () => { this.setState({ prMode: m[0] }); this.say('Koneksi printer: ' + m[1] + '.'); })) },
+          { title: 'FORMAT NOTA', rows: [R('Lebar kertas', '58 mm · 32 karakter/baris', '58 mm'), R('Code page', 'PC437 · tanpa emoji', 'Standar', mute), R('Kepala nota', 'Laundry FinHome · Jl. Melati 12', 'Ubah', mute), R('Kaki nota', 'Terima kasih · cek nota di WA', 'Ubah', mute), R('Cetak otomatis', 'Saat nota disimpan', 'Ya', ok)] }],
+        note: '',
+        btns: [B('Pratinjau nota', 'Menampilkan nota contoh 32 kolom di layar (tanpa printer).', true), B('Cari printer', 'Memindai printer Bluetooth di sekitar…')] },
+      { intro: 'Semua data tersimpan di Google Sheet milik Anda. Backup disalin ke Google Drive.',
+        secs: [{ title: 'PENYIMPANAN', rows: [R('Database', 'Google Sheet · FinHome_DB', 'Drive Anda', mute), R('Folder laporan', 'Drive › FinHome › Laporan', 'PDF', mute)] },
+          { title: 'BACKUP', rows: [R('Backup otomatis', 'Mingguan · Minggu 23.00 · simpan 12 salinan', 'Aktif', ok), R('Backup terakhir', S.lastBackup, 'Berhasil', ok)] },
+          { title: 'EKSPOR', rows: [R('Laporan PDF', 'Laba rugi, neraca, arus kas per entitas', 'PDF', mute), R('Semua data', 'Satu file, satu sheet per tabel', 'Excel', mute), R('Jurnal umum', 'Untuk akuntan / aplikasi lain', 'CSV', mute)] }],
+        note: 'Data bisa dipulihkan dari salinan backup mana pun (hanya Admin).',
+        btns: [B('Backup sekarang', () => { this.setState({ lastBackup: 'Hari ini ' + new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) }); this.say('Backup tersimpan di Drive › FinHome › Backup.'); }, true), B('Ekspor Excel', 'File FinHome_2027.xlsx disimpan ke Drive.')] },
+      { intro: 'Semua perubahan tercatat: siapa, apa, dan kapan. Log tidak bisa dihapus.',
+        secs: [{ title: 'TERBARU', rows: [R('Andi · Nota LD-0416 dibuat', '30/4 09.12 · Laundry', rp(36000)), R('Istri · Belanja dapur mingguan', '30/4 08.40 · Keluarga', rp(650000)), R('Anda · Setujui 1 transaksi', '29/4 21.05 · Review laundry', ''), R('Anda · Prive dari Pertanian', '28/4 19.30 · Pertanian → Keluarga', rp(15000000)), R('Andi · Tutup kas, selisih kurang', '28/4 20.02 · Laundry', rp(15000)), R('Anda · Nonaktifkan Rina', '27/4 08.15 · Pengguna', ''), R('Anda · Tambah akun 10-4520 Sewa Rumah', '26/4 16.20 · COA', '')] }],
+        note: 'Ketuk filter untuk melihat per pengguna, entitas, atau tanggal.',
+        btns: [B('Filter', 'Filter log: pengguna, entitas, jenis aksi, tanggal.'), B('Ekspor log', 'Log April 2027 diekspor ke Drive (Excel).')] },
+      { intro: 'Aset dicatat di entitas yang memakainya. Sertifikat tetap atas nama keluarga; konsolidasi menampilkan semuanya.',
+        secs: [{ title: 'KELUARGA (10)', rows: [R('Rumah 1 · ditempati (Malang)', '10-1411 · listrik 5311 · PDAM 5321 · PBB 5711', rp(350000000)), R('Rumah 2 · disewakan', '10-1412 · listrik 5312 · PDAM 5322 · PBB 5712', rp(180000000)), R('Rumah 3 – 5', '10-1413…1415 · nilai diisi saat saldo awal', '–', mute), R('Pekarangan', '10-1420 · PBB 10-5720', '–', mute), R('Sawah Disewakan · Petak Selatan', '10-1440 · PBB 10-5730 · disewa s/d Des 2027', rp(250000000)), R('Mobil 1 / Mobil 2', '10-1431 / 10-1432 · pajak 10-5740', '–', mute), R('Motor', '10-1439 · pajak 10-5740', rp(9000000))] },
+          { title: 'PERTANIAN (20)', rows: [R('Sawah Petak Utara + Tengah', '20-1510 · 1,4 ha · PBB 20-6140 · tidak disusutkan', rp(600000000)), R('Alat & mesin', '20-152x · rinci per unit di tab Alat', rp(6000000))] },
+          { title: 'LAUNDRY (30)', rows: [R('Mesin cuci & pengering', '30-1510 · susut 5 tahun · Rp 750.000/bln', rp(45000000)), R('Akum. penyusutan', '30-1590 · s/d April 2027', rp(-3000000))] }],
+        note: 'PBB dan biaya perawatan ikut entitas pemakai aset, sehingga laba tiap bisnis dan hasil sewa keluarga sudah bersih.',
+        btns: [B('+ Tambah aset', 'Tambah aset: nama, entitas pemakai, nilai perolehan, NOP PBB, luas, umur susut, foto sertifikat (Drive).', true),
+          B('Pindah entitas', 'Contoh Petak Tengah mulai disewakan: Pertanian D 20-3110 Modal / K 20-1510 Tanah Sawah; Keluarga D 10-1440 / K 10-1330 Penyertaan. Kekayaan konsolidasi tetap.')] }
+    ];
+    // ---------- Panel umum: Dinas, Pinjaman, Gudang Gabah, Alat, Pelanggan ----------
+    const okC = chip('#E3F0EA', '#174F3A'), muC = chip('#E6EBE7', M), waC = chip('#FCEFE2', '#9A4F0F'), blC = chip('#E4ECF7', '#1D4E89');
+    const bar = (p) => 'height:100%;border-radius:3px;background:' + G + ';width:' + Math.round(Math.min(1, p) * 100) + '%';
+    const CARD = (o) => Object.assign({ hasBar: false, barStyle: '', barLabel: '', hasGo: false, goLabel: '', go: null }, o);
+    let panel = null;
+    if (famT === 'dinas') panel = {
+      intro: 'Setiap perjalanan punya kode. Transaksi yang tanggalnya jatuh di periode perjalanan otomatis diberi tag, jadi tiap perjalanan punya laporan sendiri.',
+      cards: [
+        CARD({ name: 'PD-2703 · Makassar', status: 'Lunas', chip: okC, info: '15–17 Mar 2027 · SPT 090/123/2027 · panjar Rp 3 jt, sisa SPPD Rp 1,5 jt sudah ditransfer kantor', k1: 'SPPD diterima', v1: 'Rp 4,5 jt', k2: 'Biaya', v2: 'Rp 3,6 jt', k3: 'Selisih', v3: '+Rp 0,9 jt', hasGo: true, goLabel: 'Lihat jurnal', go: () => this.say('Panjar: D 10-1120 / K 10-2230 · Biaya: D 10-6111/6121/6131 · Laporan disetujui: D 10-2230 + D 10-1250 / K 10-4150 + 10-4160 · Pelunasan: D 10-1120 / K 10-1250.') }),
+        CARD({ name: 'PD-2705 · Jakarta', status: 'Rencana', chip: muC, info: '12–14 Mei 2027 · SPPD lumpsum + at-cost tiket & hotel', k1: 'Estimasi SPPD', v1: 'Rp 5,2 jt', k2: 'Panjar', v2: 'Rp 0', k3: 'Status', v3: 'Belum berangkat' })
+      ],
+      secs: [{ title: 'RINCIAN PD-2703', rows: [R('Tiket pesawat', '10-6111', rp(1200000)), R('Hotel 2 malam', '10-6121', rp(1800000)), R('Makan', '10-6131', rp(600000)), R('Uang harian SPPD', '10-4150', '+' + rp(1500000), num), R('Penggantian at-cost', '10-4160', '+' + rp(3000000), num)] },
+        { title: 'RINGKASAN 2027', rows: [R('Jumlah perjalanan', 'Selesai', '1'), R('SPPD diterima', '10-4150 + 10-4160', rp(4500000)), R('Biaya dinas', '10-611x … 614x', rp(3600000)), R('Selisih dinas', 'SPPD − biaya', '+' + rp(900000), ok), R('SPPD belum cair', '10-1250 Piutang SPPD', rp(0))] }],
+      note: 'Panjar dicatat sebagai utang (10-2230) sampai laporan perjalanan disetujui, sehingga kas tidak terlihat lebih besar dari sebenarnya.',
+      btns: [B('+ Perjalanan baru', 'Perjalanan baru: kode, tujuan, tanggal, nomor SPT, nilai SPPD, panjar.', true), B('Laporan disetujui', 'Jurnal otomatis: D 10-2230 Uang Muka Dinas + D 10-1250 Piutang SPPD / K 10-4150 Uang Harian + K 10-4160 Penggantian.')] };
+    if (famT === 'pinjam') panel = {
+      intro: 'Kartu pinjaman per orang: pokok, jadwal angsuran, sisa saldo dan pengingat jatuh tempo. Angsuran hanya mengurangi pokok.',
+      cards: [
+        CARD({ name: 'Utang – Mbak Wien', status: 'Angsuran', chip: waC, info: '10-2410 · pokok Rp 6 jt · 12 × Rp 500 rb · tiap tanggal 10', k1: 'Sisa', v1: 'Rp 4,0 jt', k2: 'Dibayar', v2: '4 / 12', k3: 'Berikutnya', v3: '10 Mei', hasBar: true, barStyle: bar(4 / 12), barLabel: '33% lunas', hasGo: true, goLabel: 'Catat angsuran', go: () => this.say('Angsuran ke-5 Rp 500.000: D 10-2410 Utang – Mbak Wien / K 10-1120 BNI Gaji Ayah. Sisa Rp 3.500.000.') }),
+        CARD({ name: 'Utang – Hasna', status: 'Tanpa jadwal', chip: muC, info: '10-2420 · pokok Rp 2 jt · dibayar saat ada dana', k1: 'Sisa', v1: 'Rp 2,0 jt', k2: 'Dibayar', v2: 'Rp 0', k3: 'Target', v3: 'Des 2027', hasBar: true, barStyle: bar(0), barLabel: '0% lunas' }),
+        CARD({ name: 'Piutang – Siyatun', status: 'Belum bayar', chip: waC, info: '10-1211 · dipinjamkan Rp 3 jt (Okt 2026) · janji Rp 500 rb/bulan mulai Juni', k1: 'Sisa', v1: 'Rp 3,0 jt', k2: 'Diterima', v2: 'Rp 0', k3: 'Mulai', v3: 'Jun 2027', hasBar: true, barStyle: bar(0), barLabel: '0% kembali', hasGo: true, goLabel: 'Kirim pengingat WA', go: () => this.say('Membuka WhatsApp Siyatun dengan pesan pengingat yang sopan.') })
+      ],
+      secs: [{ title: 'INVESTASI', rows: [R('Emas', '10-1310 · 12 gram', rp(13250000)), R('Reksa Dana', '10-1321 · RD pasar uang · 3.512 unit', rp(5000000)), R('Saham', '10-1322 · 2 emiten · harga rata-rata', rp(3000000)), R('Saldo RDN', '10-1323 · belum dibelikan', rp(0))] },
+        { title: 'HASIL INVESTASI 2027', rows: [R('Dividen', '10-4321', rp(0)), R('Laba/rugi jual', '10-4322 / 4323 / 4324', rp(0)), R('Fee broker', '10-5940', rp(0))] }],
+      note: 'Nilai di neraca = harga beli. Nilai pasar terkini ditampilkan terpisah tanpa mengubah pembukuan; laba/rugi baru dicatat saat dijual.',
+      btns: [B('+ Pinjaman baru', 'Pinjaman baru: nama, arah (utang/piutang), pokok, tenor, angsuran, tanggal jatuh tempo.', true), B('+ Beli investasi', 'Beli saham/reksa dana: D 10-1322/1321 / K 10-1323 Saldo RDN · fee ke 10-5940.')] };
+    if (farmT === 'gabah') {
+      const kg0 = 5100, hpp = 19400000, pr = [6800, 7100, 7500, 7700], m = S.simM;
+      const kg = Math.round(kg0 * (1 - 0.01 * m)), net = kg * pr[m] - m * 150000, base = kg0 * pr[0];
+      const be = Math.round((base + m * 150000) / kg);
+      panel = {
+        intro: 'Stok gabah dicatat per lot dengan HPP per kg. Harga pasar dipantau tiap minggu untuk memutuskan kapan menjual.',
+        optLabel: 'Simulasi MT-2: simpan berapa bulan setelah panen?',
+        opts: [0, 1, 2, 3].map((i) => ({ label: i ? i + ' bulan' : 'Jual langsung', style: soft(m === i), pick: set({ simM: i }) })),
+        cards: [
+          CARD({ name: 'Simulasi lot MT-2 · panen Jun', status: 'Simulasi', chip: blC, info: '6.000 kg GKP → ±5.100 kg GKG setelah jemur · HPP Rp ' + Math.round(hpp / kg0).toLocaleString('id-ID') + '/kg · susut 1%/bulan · biaya simpan Rp 150 rb/bulan · harga impas Rp ' + be.toLocaleString('id-ID') + '/kg', k1: 'Kg dijual', v1: kg.toLocaleString('id-ID') + ' kg', k2: 'Hasil bersih', v2: jt(net), k3: 'vs jual langsung', v3: (net - base >= 0 ? '+' : '') + jt(net - base) }),
+          CARD({ name: 'LOT MT1-26/27 · Utara + Tengah', status: 'Terjual', chip: muC, info: 'Panen 18 Feb · 6.000 kg · dijual langsung 20 Feb ke penebas', k1: 'HPP/kg', v1: 'Rp 3.150', k2: 'Harga jual', v2: 'Rp 7.000', k3: 'Sisa stok', v3: '0 kg' })
+        ],
+        secs: [{ title: 'HARGA GABAH · PANTAUAN MINGGUAN', rows: [R('GKG · 26 Apr', 'Penggilingan · kadar air 14%', rp(7300)), R('GKG · 19 Apr', 'Penggilingan', rp(7250)), R('GKG · 12 Apr', 'Penggilingan', rp(7150)), R('GKP · 26 Apr', 'Penebas di sawah', rp(6300)), R('Harga target jual', 'Notifikasi saat tercapai', rp(7500), warn), R('HPP pemerintah', 'Batas bawah · diisi di Setting', 'Atur', mute)] },
+          { title: 'CARA SIMPAN', rows: [R('Bentuk simpan', 'GKG, kadar air ≤ 14%, karung di atas palet', 'Wajib', ok), R('Timbang sampel', 'Tiap 2 minggu · selisih ke 20-6220 Susut', '2 mgg'), R('Urutan jual', 'Lot pertama masuk, pertama keluar', 'FIFO'), R('Biaya simpan', '20-6210 · obat gudang, tikus, jemur ulang', 'Per lot')] }],
+        note: 'Jurnal: masuk gudang D 20-1330 / K 20-5810 · susut D 20-6220 / K 20-1330 · jual D Kas / K 20-4110 dan D 20-5820 HPP / K 20-1330.',
+        btns: [B('+ Catat harga', 'Catat harga: tanggal, jenis (GKP/GKG), sumber, harga per kg.', true), B('+ Lot masuk gudang', 'Lot baru: musim, petak, kg, kadar air, lokasi gudang. HPP per kg dihitung dari biaya musim.')] };
+    }
+    if (farmT === 'alat') panel = {
+      intro: 'Satu kartu per alat bernilai ≥ Rp 1 jt. Penyusutan garis lurus dijurnal otomatis tiap bulan ke 20-6110; servis dicatat per alat.',
+      cards: [
+        CARD({ name: 'ALT-01 · Traktor tangan', status: 'Baik', chip: okC, info: '20-1521 · beli Mei 2026 · Rp 5,0 jt · umur 8 tahun · nilai sisa Rp 0,5 jt', k1: 'Nilai buku', v1: 'Rp 4,5 jt', k2: 'Susut/bulan', v2: 'Rp 47 rb', k3: 'Servis terakhir', v3: 'Nov 2026', hasGo: true, goLabel: 'Catat servis', go: () => this.say('Servis traktor: D 20-6121 Servis & Suku Cadang / K 20-1110 Kas · masuk riwayat ALT-01.') }),
+        CARD({ name: 'ALT-02 · Pompa air 3 inci', status: 'Perlu servis', chip: waC, info: '20-1522 · beli Mei 2026 · Rp 1,8 jt · umur 5 tahun · nilai sisa Rp 0,2 jt', k1: 'Nilai buku', v1: 'Rp 1,5 jt', k2: 'Susut/bulan', v2: 'Rp 27 rb', k3: 'Servis terakhir', v3: 'Belum' })
+      ],
+      secs: [{ title: 'RINGKASAN', rows: [R('Harga perolehan', '20-1521 + 20-1522', rp(6800000)), R('Akum. penyusutan', '20-1590', rp(-800000)), R('Nilai buku', 'Sama dengan neraca', rp(6000000), ok)] },
+        { title: 'ALAT KECIL · LANGSUNG BIAYA 20-5340', rows: [R('Sprayer manual', '2 unit', 'Biaya'), R('Cangkul, sabit, arit', '', 'Biaya'), R('Terpal jemur kecil', '', 'Biaya')] }],
+      note: 'Alat dijual: selisih harga jual dengan nilai buku ke 20-7130 Laba Jual Alat atau 20-7240 Rugi. Alat disewakan ke petani lain: 20-4130.',
+      btns: [B('+ Tambah alat', 'Tambah alat: nama, akun (20-152x), tanggal beli, harga, umur, nilai sisa, foto.', true), B('Jual / hapus alat', 'Jual alat: nilai buku dihapus, selisih ke 20-7130 / 20-7240.')] };
+    if (lauT === 'pelanggan') {
+      const N = S.promoN;
+      const CU = [['Pak Joko', '0813-xxxx-2201', 10, '29/4'], ['Kos Melati', '0857-xxxx-8810', 9, '28/4'], ['Mas Dika', '0812-xxxx-5530', 7, '27/4'], ['Bu Rina', '0812-xxxx-1234', 4, '30/4'], ['Bu Sari', '0821-xxxx-4470', 2, '25/4']];
+      panel = {
+        intro: 'Pelanggan dikenali dari nomor WhatsApp. Setiap nota lunas yang memenuhi syarat menambah satu stempel.',
+        optLabel: 'Syarat promo: setiap berapa nota?',
+        opts: [5, 8, 10, 12].map((n) => ({ label: n + ' nota', style: soft(N === n), pick: set({ promoN: n }) })),
+        cards: CU.map((c) => { const ready = c[2] >= N; return CARD({ name: c[0], status: ready ? 'Promo siap' : N - c[2] <= 2 ? 'Hampir dapat' : 'Aktif', chip: ready ? okC : N - c[2] <= 2 ? waC : muC, info: c[1] + ' · terakhir datang ' + c[3],
+          k1: 'Stempel', v1: Math.min(c[2], N) + ' / ' + N, k2: 'Kurang', v2: ready ? '0' : String(N - c[2]), k3: 'Hadiah', v3: 'Gratis 3 kg', hasBar: true, barStyle: bar(c[2] / N), barLabel: ready ? 'Bisa dipakai di nota berikutnya' : '',
+          hasGo: ready, goLabel: 'Pakai promo', go: () => this.say('Nota promo ' + c[0] + ': harga normal Rp 24.000 tetap dicatat ke 30-4110, potongan D 30-4820 Promo Loyalti. Stempel kembali 0.') }); }),
+        secs: [{ title: 'ATURAN PROMO', rows: [R('Hadiah', 'Cuci kering setrika gratis 3 kg', rp(24000)), R('Nota yang dihitung', 'Lunas · minimal 3 kg atau Rp 20.000', 'Diatur'), R('Masa berlaku', 'Stempel hangus setelah 6 bulan', '6 bln'), R('Akun', '30-4820 Promo Loyalti (pengurang pendapatan)', 'Otomatis', ok)] },
+          { title: 'RINGKASAN APRIL', rows: [R('Pelanggan aktif', 'Datang minimal 1× bulan ini', '38'), R('Pelanggan baru', '', '6'), R('Pelanggan kembali', 'Datang lagi dalam 30 hari', '74%'), R('Promo dipakai', '', '3 kali'), R('Lama tidak datang', '> 45 hari · siap dikirimi WA', '5', warn)] }],
+        note: 'Nota cetak & WhatsApp menampilkan progres, mis. "Cuci ke-8 dari 10, 2 lagi gratis 3 kg".',
+        btns: [B('WA pelanggan lama', 'Mengirim WhatsApp ke 5 pelanggan yang > 45 hari tidak datang.', true), B('+ Pelanggan', 'Pelanggan baru: nama, nomor WhatsApp, alamat antar-jemput.')] };
+    }
+
+    const lsel = S.setTab === 'lain' && S.lainSel >= 0 ? S.lainSel : -1;
+    const lain = lsel >= 0 ? Object.assign({ t: settings[lsel].t, back: set({ lainSel: -1 }) }, LAIN[lsel]) : { secs: [], btns: [] };
+
+    const lt = S.lauTab;
+    return {
+      screenTitle: titles[sc], nav, subTabs, bizTabs,
+      isHome: sc === 'home', isBiz: sc === 'biz', showSub: sc !== 'home',
+      goHome: set({ screen: 'home' }), goFam: set(Object.assign({ screen: 'fam' }, resetForm)), goBiz: set(Object.assign({ screen: 'biz' }, resetForm)), goSet: set({ screen: 'set' }),
+      dayLabel, homePers, cf, bars, pl, kasL, nwL,
+      revealAria: revealed ? 'Sembunyikan angka' : 'Tampilkan total kas dan kekayaan bersih selama 2 menit', toggleReveal: () => this.toggleReveal(),
+      showForm: !!formEid, form,
+      showRep: !!rep, rep: rep || { groups: [] }, repPers, hasRepPers: repPers.length > 0,
+      showFlow: !!flow, flow: flow || { rows: [], acts: [] },
+      showMusim: farmT === 'musim', musim, actAddMusim: () => this.say('Tambah musim: nama, tanggal tanam, petak, anggaran.'),
+      showPanel: !!panel, panel: panel || { cards: [], secs: [], btns: [], opts: [] }, hasOpts: !!(panel && panel.opts),
+      showPetak: farmT === 'petak', petak, actAddPetak: () => this.say('Tambah petak: nama, luas, lokasi. Sawah yang disewakan dicatat di Keluarga (10-4510 Sewa Sawah).'),
+      showProses: lauT === 'proses', stageChips, showStageList: S.lMode === 'list', noOrders: orders.length === 0, orders, doneCount: S.done,
+      stageInfo: S.stageSel === -1 ? list.length + ' order aktif' : list.length + ' order di tahap ' + stages[S.stageSel],
+      showNota: lauT === 'proses' && S.lMode === 'nota' && !S.saved, showReceipt: lauT === 'proses' && S.lMode === 'nota' && S.saved,
+      cust: S.cust, phone: S.phone, setCust: (e) => this.setState({ cust: e.target.value }), setPhone: (e) => this.setState({ phone: e.target.value }),
+      services, pays, lines, totalLabel: rp(total), payLabel: payNames[S.pay], lastNo: S.lastNo,
+      saveNota: () => { if (!total) return this.say('Tambahkan minimal satu layanan.'); const no = 'LD-04' + S.seq;
+        const desc = lines.map((l) => l.text).join(', ');
+        this.setState({ saved: true, lastNo: no, seq: S.seq + 1, orders: [{ no, cust: S.cust || 'Pelanggan', desc, total, st: 1, paid: S.pay === 'lunas', dp: S.pay === 'dp' ? Math.round(total / 2 / 1000) * 1000 : 0 }].concat(S.orders) });
+        this.say((S.pay === 'lunas' ? 'Nota ' + no + ' masuk Antri. Jurnal: D 30-1110 Kas Laci / K 30-4110 Laundry Kiloan.' : 'Nota ' + no + ' masuk Antri. Jurnal: D 30-1210 Piutang Pelanggan / K 30-4110 Laundry Kiloan.') + (S.pay === 'lunas' ? ' Stempel ' + (S.cust || 'pelanggan') + ' +1.' : '')); },
+      backToProses: set({ lMode: 'list', stageSel: 1, saved: false }),
+      actPrint: () => this.say('Mengirim nota ke RawBT · profil Panda PRJ-58B (58 mm)…'),
+      actWa: () => this.say('Membuka WhatsApp ' + (S.phone || '') + ' dengan rincian nota.'),
+      showReview: lauT === 'review', durations, pendingCount, review, checkedCount: checkedIds.length,
+      selectAll: () => { const c = {}; S.review.forEach((r) => { if (r.st !== 'a') c[r.id] = true; }); this.setState({ checked: c }); },
+      approveChecked: () => setSt('a', '# transaksi disetujui dan dikunci.'),
+      flagChecked: () => setSt('f', '# transaksi ditandai bermasalah. Karyawan akan melihat catatannya.'),
+      actPdf: () => this.say('PDF disimpan ke Drive: Laporan/2027/' + ((rep && rep.title) || (flow && flow.title) || 'Laporan') + '.pdf'),
+      actShare: () => this.say('Membuka WhatsApp dengan lampiran PDF laporan.'),
+      showAkun: sc === 'set' && S.setTab === 'akun', mxHead, mxRows, users, nu, showAddUser: S.addUser, hideAddUser: !S.addUser, openAddUser: set({ addUser: true }),
+      showCoa: sc === 'set' && S.setTab === 'coa', coa, coaEnts, coaInfo, coaGroups, coaEntName: ENT[coaEid].name, coaName: S.cName, setCoaName: (e) => this.setState({ cName: e.target.value }), coaNext: code(coaEid, nextN), addCoa,
+      showBisnis: sc === 'set' && S.setTab === 'bisnis', entList, nb,
+      showLain: sc === 'set' && S.setTab === 'lain' && lsel < 0, showLainDet: sc === 'set' && lsel >= 0, lain, settings,
+      toast: S.toast, hasToast: !!S.toast
+    };
+  }
+}
+</script>
+</body>
+</html>
