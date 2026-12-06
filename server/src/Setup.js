@@ -14,6 +14,7 @@ function onOpen() {
     .addItem('Setujui perangkat', 'menuSetujuiPerangkat')
     .addItem('Nonaktifkan perangkat', 'menuNonaktifkanPerangkat')
     .addItem('Hitung ulang saldo', 'hitungUlangSaldo')
+    .addItem('Ubah tanggal mulai buku', 'menuUbahMulaiBuku')
     .addSeparator()
     .addItem('Pasang jadwal backup harian', 'pasangJadwal')
     .addItem('Backup sekarang', 'backupHarian')
@@ -32,6 +33,51 @@ function periodeRows(tahun) {
   var out = [];
   for (var m = 1; m <= 12; m++) out.push([tahun + '-' + (m < 10 ? '0' : '') + m, 'buka', '', '']);
   return out;
+}
+
+/** Bagian murni: periode dari bulan mulai buku sampai Desember tahun sampaiTahun. */
+function periodeSejak(mulai, sampaiTahun) {
+  var th = Number(String(mulai).slice(0, 4)), bl = String(mulai).slice(0, 7);
+  var out = [];
+  for (var t = th; t <= Number(sampaiTahun); t++) {
+    periodeRows(String(t)).forEach(function (r) { if (r[0] >= bl) out.push(r); });
+  }
+  return out;
+}
+
+/** Bagian murni: periksa tanggal mulai buku baru. jurnalTanggal = tanggal jurnal yang sudah ada. */
+function cekMulaiBuku(tgl, jurnalTanggal) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(tgl) || isNaN(new Date(tgl + 'T00:00:00Z'))) return 'Format tanggal harus YYYY-MM-DD, mis. 2026-12-01';
+  var lebihAwal = (jurnalTanggal || []).filter(function (t) { return String(t).slice(0, 10) < tgl; });
+  if (lebihAwal.length) return 'Sudah ada ' + lebihAwal.length + ' jurnal sebelum ' + tgl + '; tanggal mulai tidak bisa dimundurkan melewatinya';
+  return '';
+}
+
+function mulaiBuku_() {
+  var m = '';
+  readRows_('Setting').forEach(function (r) { if (r[0] === 'mulai_buku') m = String(r[1]).slice(0, 10); });
+  return m || MULAI_BUKU;
+}
+
+/** Tulis tanggal mulai buku ke Setting dan Entitas, lalu siapkan periodenya. */
+function pasangMulaiBuku_(tgl) {
+  var err = cekMulaiBuku(tgl, readRows_('Jurnal').map(function (r) { return r[1]; }));
+  if (err) throw new Error(err);
+  writeRows_('Setting', readRows_('Setting').map(function (r) { if (r[0] === 'mulai_buku') r[1] = tgl; return r; }));
+  writeRows_('Entitas', readRows_('Entitas').map(function (r) { r[3] = tgl; return r; }));
+  var sampai = new Date().getFullYear() + 1;
+  writeRows_('Periode', upsertRows(readRows_('Periode'), periodeSejak(tgl, sampai), 0, 'tambah').rows
+    .sort(function (a, b) { return a[0] < b[0] ? -1 : 1; }));
+  writeLog_('mulaiBuku', 'Setting', 'mulai_buku', '', tgl);
+}
+
+function menuUbahMulaiBuku() {
+  var ui = SpreadsheetApp.getUi();
+  var r = ui.prompt('Tanggal mulai pencatatan', 'Sekarang: ' + mulaiBuku_() + '\nIsi tanggal baru (YYYY-MM-DD). Tahun buku tetap 1 Jan – 31 Des.', ui.ButtonSet.OK_CANCEL);
+  if (r.getSelectedButton() !== ui.Button.OK) return;
+  var tgl = r.getResponseText().trim();
+  try { pasangMulaiBuku_(tgl); ui.alert('Mulai buku: ' + tgl + '. Periode sampai Desember ' + (new Date().getFullYear() + 1) + ' siap.'); }
+  catch (e) { ui.alert(e.message); }
 }
 
 function setupDb() {
@@ -76,10 +122,12 @@ function setupDb() {
   writeRows_('Setting', hasilSetting);
 
   var entitas = COA_SEED.entities.map(function (e) {
-    return [e.code, e.name, ENTITAS_JENIS[e.code] || 'Bisnis', MULAI_BUKU, true];
+    return [e.code, e.name, ENTITAS_JENIS[e.code] || 'Bisnis', mulaiBuku_(), true];
   });
   writeRows_('Entitas', upsertRows(readRows_('Entitas'), entitas, 0, 'tambah').rows);
-  writeRows_('Periode', upsertRows(readRows_('Periode'), periodeRows('2027'), 0, 'tambah').rows);
+  var periode = periodeSejak(mulaiBuku_(), new Date().getFullYear() + 1);
+  writeRows_('Periode', upsertRows(readRows_('Periode'), periode, 0, 'tambah').rows
+    .sort(function (a, b) { return a[0] < b[0] ? -1 : 1; }));
 
   var pemilik = currentEmail_();
   var admin = [[pemilik, 'Ayah', 'Admin', '10,20,30', true, nowIso_()]];

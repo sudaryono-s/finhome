@@ -131,13 +131,19 @@ function terapkanSaldo(rows, lines, periode, normal) {
   return hitungKumulatif(out, normal);
 }
 
+/** Akun nominal (kelas 4–9: pendapatan, biaya, lain-lain) dimulai dari nol setiap tahun buku (1 Januari). */
+function akunNominal(kode) { return String(kode).charAt(3) >= '4'; }
+
 function hitungKumulatif(rows, normal) {
   var out = rows.slice().sort(function (a, b) {
     return a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0;
   });
-  var jalan = {};
+  var jalan = {}, tahun = {};
   out.forEach(function (r) {
     var tanda = normal[r[1]] === 'Kredit' ? -1 : 1;
+    var th = String(r[0]).slice(0, 4);
+    if (akunNominal(r[1]) && tahun[r[1]] !== th) jalan[r[1]] = 0;
+    tahun[r[1]] = th;
     jalan[r[1]] = (jalan[r[1]] || 0) + (Number(r[2]) - Number(r[3])) * tanda;
     r[4] = jalan[r[1]];
   });

@@ -28,6 +28,7 @@ export async function panggil(aksi, data = {}, token = '') {
 
 // Status tiruan disimpan di localStorage agar tahan reload (hanya di mode tiruan).
 const KUNCI_T = 'finhome-tiruan';
+const MULAI_TIRUAN = '2026-12-01';
 const T = Object.assign({ perangkat: null, jurnal: [], saldo: [], urut: 0 }, JSON.parse(localStorage.getItem(KUNCI_T) || '{}'), { coa: null });
 const simpanT = () => localStorage.setItem(KUNCI_T, JSON.stringify({ ...T, coa: undefined }));
 
@@ -55,8 +56,8 @@ async function tiruan(aksi, data, token) {
     const coa = await muatCoaTiruan();
     const rekening = coa.filter((a) => a.sub === 'Kas & bank' && !/-1190$/.test(a.kode))
       .map((a, i) => ({ akun: a.kode, label: a.nama, entitas: a.kode.slice(0, 2), urutan: i + 1 }));
-    const periode = Array.from({ length: 12 }, (_, i) => ({ periode: '2027-' + String(i + 1).padStart(2, '0'), status: 'buka' }));
-    return { ok: true, versi: 'tiruan', user, coa, rekening, setting: { mulai_buku: '2027-01-01' }, periode, saldo: T.saldo };
+    const periode = ['2026-12', ...Array.from({ length: 12 }, (_, i) => '2027-' + String(i + 1).padStart(2, '0'))].map((p) => ({ periode: p, status: 'buka' }));
+    return { ok: true, versi: 'tiruan', user, coa, rekening, setting: { mulai_buku: MULAI_TIRUAN }, periode, saldo: T.saldo };
   }
   if (aksi === 'postJurnal') {
     const j = data.jurnal;
@@ -64,7 +65,7 @@ async function tiruan(aksi, data, token) {
     if (ada) return { ok: true, ulang: true, jurnal: [{ id: ada.id, status: 'posting' }] };
     const d = j.baris.reduce((s, b) => s + b.debit, 0), k = j.baris.reduce((s, b) => s + b.kredit, 0);
     if (d !== k) return { ok: false, galat: ['Tidak seimbang: debit ' + d + ' ≠ kredit ' + k] };
-    if (j.tanggal < '2027-01-01') return { ok: false, galat: ['Tanggal sebelum mulai buku 2027-01-01'] };
+    if (j.tanggal < MULAI_TIRUAN) return { ok: false, galat: ['Tanggal sebelum mulai buku ' + MULAI_TIRUAN] };
     const id = 'J-' + j.tanggal.replace(/-/g, '') + '-' + String(++T.urut).padStart(4, '0');
     T.jurnal.push({ ...j, id });
     const coa = await muatCoaTiruan();

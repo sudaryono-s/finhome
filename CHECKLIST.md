@@ -35,13 +35,13 @@ Dokumen ini adalah salinan kerja dari rencana lengkap: [FinHome — Tahapan Impl
 | 2 | Server Apps Script | 12–20 Des |
 | 3 | Aplikasi PWA dasar | 16–23 Des |
 | 4 | Modul Keluarga (MVP) | 20–29 Des |
-| 5 | Saldo awal dan go-live (**mulai pembukuan 1 Jan 2027**) | 26 Des – 10 Jan |
+| 5 | Saldo awal dan go-live (**mulai pencatatan 1 Des 2026**; tahun buku 1 Jan – 31 Des) | 26 Des – 10 Jan |
 | 6 | Modul Laundry | 4–17 Jan 2027 |
 | 7 | Modul Pertanian | 18 Jan – 7 Feb |
 | 8 | Laporan, konsolidasi, PDF, bahan SPT | 8–21 Feb |
 | 9 | Operasi rutin | mulai 22 Feb |
 
-MVP untuk 1 Januari hanya modul Keluarga dan saldo awal. Transaksi Laundry dan Pertanian sejak 1 Januari dicatat di buku atau form, lalu diinput mundur saat modulnya siap.
+Pencatatan dimulai 1 Des 2026 (setting `mulai_buku`, bisa diubah lewat menu FinHome → Ubah tanggal mulai buku). Tahun buku selalu 1 Jan – 31 Des: tahun buku 2026 hanya berisi Desember dan ditutup 31 Des 2026; akun pendapatan & biaya mulai dari nol tiap 1 Januari. MVP awal hanya modul Keluarga dan saldo awal. Transaksi Laundry dan Pertanian sejak 1 Januari dicatat di buku atau form, lalu diinput mundur saat modulnya siap.
 
 ---
 
@@ -119,7 +119,7 @@ Kode server ada di folder `server/` dan dikirim ke Apps Script dengan `npm run p
   - Minimal 2 baris, dan Σ debit = Σ kredit, dalam rupiah bulat.
   - Setiap baris berisi debit **atau** kredit, dengan nilai di atas 0.
   - Akun ada, milik entitas jurnal, dan tidak berstatus Hapus. Akun "Usulan baru" boleh dipakai sampai K5 final.
-  - Tanggal valid, tidak sebelum 1 Jan 2027, dan periodenya masih buka.
+  - Tanggal valid, tidak sebelum `mulai_buku` (1 Des 2026), dan periodenya masih buka.
   - Peran boleh menulis ke entitas itu. Jurnal dari Operator masuk sebagai draf.
   - `client_id` yang sama tidak dicatat dua kali.
   - Penulisan memakai `LockService`.
@@ -150,7 +150,7 @@ Kode server ada di folder `server/` dan dikirim ke Apps Script dengan `npm run p
 - [x] 3.7 Pendaftaran perangkat + persetujuan Admin; PIN 6 digit (token terenkripsi AES-GCM); kunci otomatis 5 menit
 - [x] 3.8 Beranda: total tersembunyi, tampil 2 menit saat diketuk
 - [ ] 3.9 Publikasi ke GitHub Pages (menunggu verifikasi email GitHub dan repo dibuat); versi service worker dinaikkan setiap rilis
-- [x] 3.10 Uji di browser (mode tiruan): daftar, PIN salah/benar, Keluar/Masuk/Pindah, tolak pindah ke rekening sama, saldo & Beranda, kunci. Perbaikan: tanggal bawaan tidak sebelum 1 Jan 2027, menu bawah tersembunyi saat terkunci, label "terkirim"
+- [x] 3.10 Uji di browser (mode tiruan): daftar, PIN salah/benar, Keluar/Masuk/Pindah, tolak pindah ke rekening sama, saldo & Beranda, kunci. Perbaikan: tanggal bawaan = hari ini (tidak sebelum `mulai_buku`), menu bawah tersembunyi saat terkunci, label "terkirim"
 - [ ] 3.11 Uji ujung-ke-ujung dari HP ke server asli (sekaligus 2.11), termasuk mode pesawat
 
 🛑 **REVIEW 3:** aplikasi terpasang di HP Ayah dan Mama, terdaftar, dan jurnal yang dicatat dalam mode pesawat terkirim otomatis saat online.
@@ -184,17 +184,17 @@ Kode server ada di folder `server/` dan dikirim ke Apps Script dengan `npm run p
   - Aset tetap (sesuai K9).
   - Kas laci dan nota laundry yang belum lunas.
   - Stok gabah dan alat pertanian.
-- [ ] 5.2 Satu jurnal saldo awal per entitas bertanggal 1 Jan 2027. Selisihnya masuk ke 10-3110, 20-3110 atau 30-3110.
+- [ ] 5.2 Satu jurnal saldo awal per entitas bertanggal `mulai_buku` (1 Des 2026). Selisihnya masuk ke 10-3110, 20-3110 atau 30-3110.
 - [ ] 5.3 Penyertaan 10-1330 dan 10-1340 dibuat sama dengan 20-3110 dan 30-3110, sehingga eliminasi = 0
 - [ ] 5.4 Google Form cadangan ke tab `Antrean` siap sebelum 28 Des
 - [ ] 5.5 28–29 Des: uji coba penuh dengan data palsu, lalu Sheet dikosongkan
 - [ ] 5.6 30 Des: semua HP terpasang dan terdaftar
-- [ ] 5.7 31 Des: isi saldo awal; neraca saldo seimbang; saldo cocok dengan mutasi bank
+- [ ] 5.7 Awal Des: isi saldo awal; 31 Des: tutup tahun buku 2026; neraca saldo seimbang; saldo cocok dengan mutasi bank
 - [ ] 5.8 1 Jan: mulai mencatat
 - [ ] 5.9 1–7 Jan: saldo bank dicocokkan setiap malam
 - [ ] 5.10 10 Jan: review mingguan pertama
 
-🛑 **REVIEW 5 — Go-live:** neraca 1 Jan seimbang untuk ketiga entitas.
+🛑 **REVIEW 5 — Go-live:** neraca saldo awal (1 Des 2026) dan neraca 31 Des 2026 seimbang untuk ketiga entitas.
 
 ## Fase 6 — Modul Laundry (4–17 Jan)
 

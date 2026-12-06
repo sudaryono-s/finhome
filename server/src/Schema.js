@@ -24,11 +24,12 @@ var SCHEMA = [
 
 var PERAN = ['Admin', 'Pengelola', 'Operator', 'Lihat'];
 
-var MULAI_BUKU = '2027-01-01';
+/** Tanggal mulai pencatatan (bawaan; nilai di tab Setting yang berlaku). Tahun buku selalu 1 Jan – 31 Des. */
+var MULAI_BUKU = '2026-12-01';
 
 /** Nilai awal tab Setting: [kunci, nilai, keterangan]. Nilai yang sudah diubah pemilik tidak ditimpa. */
 var SETTING_AWAL = [
-  ['mulai_buku', MULAI_BUKU, 'Tanggal saldo awal semua entitas'],
+  ['mulai_buku', MULAI_BUKU, 'Tanggal mulai pencatatan & saldo awal. Ubah lewat menu FinHome. Tahun buku tetap 1 Jan – 31 Des'],
   ['zona_waktu', 'Asia/Jakarta', ''],
   ['promo_n', 10, 'Jumlah nota lunas untuk 1 hadiah loyalti laundry'],
   ['promo_min_kg', 3, 'Minimal kg per nota agar dapat stempel (K8, ubah sesuai keputusan)'],

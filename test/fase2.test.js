@@ -207,3 +207,32 @@ test('backup: simpan 30 harian terakhir + tanggal 1 selama 12 bulan', () => {
   assert.ok(!simpan.includes('2027-02-01'));
   assert.ok(!simpan.includes('2027-06-15'));
 });
+
+test('mulai buku 1 Des 2026: periode dari 2026-12, tahun buku 1 Jan – 31 Des', () => {
+  const p = plain(S.periodeSejak('2026-12-01', 2027)).map((r) => r[0]);
+  assert.equal(p[0], '2026-12');
+  assert.equal(p.length, 13);
+  assert.equal(p[12], '2027-12');
+  assert.equal(S.MULAI_BUKU, '2026-12-01');
+  const c = { ...ctx(), periode: Object.fromEntries(p.map((x) => [x, 'buka'])), mulai_buku: '2026-12-01' };
+  assert.deepEqual(plain(S.validateJurnal(j(contoh['Gaji Ayah masuk'], { tanggal: '2026-12-06' }), c)), []);
+  assert.ok(plain(S.validateJurnal(j(contoh['Gaji Ayah masuk'], { tanggal: '2026-11-30' }), c)).some((x) => /mulai buku/.test(x)));
+});
+
+test('ubah mulai buku ditolak bila format salah atau melewati jurnal yang ada', () => {
+  assert.equal(S.cekMulaiBuku('2026-12-01', ['2026-12-06']), '');
+  assert.match(S.cekMulaiBuku('1/12/2026', []), /Format/);
+  assert.match(S.cekMulaiBuku('2027-01-01', ['2026-12-06']), /1 jurnal sebelum/);
+});
+
+test('pendapatan & biaya mulai nol tiap 1 Januari; kas, utang, modal berlanjut', () => {
+  let s = [];
+  s = S.terapkanSaldo(s, contoh['Gaji Ayah masuk'], '2026-12', normal);
+  s = S.terapkanSaldo(s, contoh['Gaji Ayah masuk'], '2027-01', normal);
+  const cari = (p, a) => plain(s).find((r) => r[0] === p && r[1] === a);
+  assert.equal(cari('2027-01', '10-1120')[4], 18000000);
+  assert.equal(cari('2026-12', '10-4110')[4], 9000000);
+  assert.equal(cari('2027-01', '10-4110')[4], 9000000);
+  assert.equal(S.akunNominal('10-5110'), true);
+  assert.equal(S.akunNominal('30-2210'), false);
+});

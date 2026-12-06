@@ -257,7 +257,7 @@ async function layarKeluarga(pesan = '') {
   const grup = {};
   for (const a of kat) (grup[a.kelompok] ||= []).push(a);
   const opsiRek = (pilih) => rek.map((r) => `<option value="${esc(r.akun)}" ${r.akun === pilih ? 'selected' : ''}>${esc(r.label)} · ${ringkas(saldo[r.akun] || 0)}</option>`).join('');
-  const mulaiBuku = S.data?.setting?.mulai_buku || '2027-01-01';
+  const mulaiBuku = S.data?.setting?.mulai_buku || '2026-12-01';
   const bolehTulis = (S.data?.user?.peran !== 'Lihat') && (S.data?.user?.entitas || []).includes(ent);
 
   layar.innerHTML = `
