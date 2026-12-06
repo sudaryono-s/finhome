@@ -1,0 +1,121 @@
+/**
+ * Fase 1: membuat dan merapikan struktur FinHome_DB. Aman dijalankan berulang:
+ * tab yang sudah ada tidak dihapus, kolom yang kurang ditambah di kanan, nilai Setting
+ * yang sudah diubah pemilik tidak ditimpa.
+ */
+
+function onOpen() {
+  SpreadsheetApp.getUi().createMenu('FinHome')
+    .addItem('1. Siapkan struktur (setupDb)', 'setupDb')
+    .addItem('2. Impor COA (importCoa)', 'importCoa')
+    .addItem('Cek struktur', 'cekStruktur')
+    .addToUi();
+}
+
+/** Bagian murni: kolom yang belum ada di header lama, sesuai urutan SCHEMA. */
+function missingColumns(headerLama, kolomSchema) {
+  var ada = {};
+  headerLama.forEach(function (h) { if (h !== '') ada[String(h)] = true; });
+  return kolomSchema.filter(function (k) { return !ada[k]; });
+}
+
+/** Bagian murni: daftar periode bulanan satu tahun, mis. 2027-01 ... 2027-12. */
+function periodeRows(tahun) {
+  var out = [];
+  for (var m = 1; m <= 12; m++) out.push([tahun + '-' + (m < 10 ? '0' : '') + m, 'buka', '', '']);
+  return out;
+}
+
+function setupDb() {
+  var ss = ss_();
+  ss.setSpreadsheetTimeZone('Asia/Jakarta');
+  var laporan = [];
+
+  SCHEMA.forEach(function (t) {
+    var sh = ss.getSheetByName(t.tab);
+    if (!sh) { sh = ss.insertSheet(t.tab); laporan.push('tab baru: ' + t.tab); }
+    var lastCol = Math.max(sh.getLastColumn(), 1);
+    var header = sh.getRange(1, 1, 1, lastCol).getValues()[0];
+    var kurang = missingColumns(header, t.kolom);
+    if (kurang.length) {
+      var mulai = header.filter(function (h) { return h !== ''; }).length + 1;
+      sh.getRange(1, mulai, 1, kurang.length).setValues([kurang]);
+      laporan.push(t.tab + ' +kolom ' + kurang.join(','));
+    }
+    sh.setFrozenRows(1);
+    sh.getRange(1, 1, 1, sh.getLastColumn()).setFontWeight('bold').setBackground('#e8f0eb');
+    lindungi_(sh);
+  });
+
+  // Hapus lembar bawaan yang masih kosong.
+  ss.getSheets().forEach(function (sh) {
+    var nama = sh.getName();
+    var dikenal = SCHEMA.some(function (t) { return t.tab === nama; });
+    if (!dikenal && sh.getLastRow() === 0 && ss.getSheets().length > 1) ss.deleteSheet(sh);
+  });
+  SCHEMA.forEach(function (t, i) { ss.setActiveSheet(ss.getSheetByName(t.tab)); ss.moveActiveSheet(i + 1); });
+
+  var folders = siapkanFolder_();
+  var setting = SETTING_AWAL.map(function (r) {
+    var k = r[0];
+    return folders[k] !== undefined ? [k, folders[k], r[2]] : r.slice();
+  });
+  // 'tambah': nilai yang sudah ada tidak ditimpa; folder diisi bila masih kosong.
+  var hasilSetting = upsertRows(readRows_('Setting'), setting, 0, 'tambah').rows.map(function (r) {
+    if (folders[r[0]] && !r[1]) r[1] = folders[r[0]];
+    return r;
+  });
+  writeRows_('Setting', hasilSetting);
+
+  var entitas = COA_SEED.entities.map(function (e) {
+    return [e.code, e.name, ENTITAS_JENIS[e.code] || 'Bisnis', MULAI_BUKU, true];
+  });
+  writeRows_('Entitas', upsertRows(readRows_('Entitas'), entitas, 0, 'tambah').rows);
+  writeRows_('Periode', upsertRows(readRows_('Periode'), periodeRows('2027'), 0, 'tambah').rows);
+
+  var pemilik = currentEmail_();
+  var admin = [[pemilik, 'Ayah', 'Admin', '10,20,30', true, nowIso_()]];
+  writeRows_('Pengguna', upsertRows(readRows_('Pengguna'), admin, 0, 'tambah').rows);
+
+  var ringkas = laporan.length ? laporan.join(' · ') : 'struktur sudah lengkap';
+  writeLog_('setupDb', 'FinHome_DB', ss.getId(), '', ringkas);
+  Logger.log(ringkas);
+  return ringkas;
+}
+
+/** Tab dilindungi mode peringatan: pemilik tetap bisa mengedit, tetapi diingatkan bahwa perubahan seharusnya lewat aplikasi. */
+function lindungi_(sh) {
+  var ada = sh.getProtections(SpreadsheetApp.ProtectionType.SHEET);
+  if (ada.length) return;
+  sh.protect().setDescription('FinHome: ubah lewat aplikasi').setWarningOnly(true);
+}
+
+/** Subfolder di folder tempat Spreadsheet ini berada. Mengembalikan {kunci Setting: id folder}. */
+function siapkanFolder_() {
+  var file = DriveApp.getFileById(ss_().getId());
+  var induk = file.getParents();
+  if (!induk.hasNext()) return {};
+  var root = induk.next();
+  var peta = { folder_backup: 'Backup', folder_lampiran: 'Lampiran', folder_laporan: 'Laporan PDF' };
+  var out = {};
+  Object.keys(peta).forEach(function (k) {
+    var it = root.getFoldersByName(peta[k]);
+    out[k] = (it.hasNext() ? it.next() : root.createFolder(peta[k])).getId();
+  });
+  return out;
+}
+
+/** Laporan singkat: jumlah baris per tab dan kolom yang belum sesuai SCHEMA. */
+function cekStruktur() {
+  var ss = ss_();
+  var out = SCHEMA.map(function (t) {
+    var sh = ss.getSheetByName(t.tab);
+    if (!sh) return t.tab + ': TIDAK ADA';
+    var header = sh.getRange(1, 1, 1, Math.max(sh.getLastColumn(), 1)).getValues()[0];
+    var kurang = missingColumns(header, t.kolom);
+    return t.tab + ': ' + Math.max(sh.getLastRow() - 1, 0) + ' baris' + (kurang.length ? ' · kurang ' + kurang.join(',') : '');
+  });
+  var teks = out.join('\n');
+  Logger.log(teks);
+  return teks;
+}

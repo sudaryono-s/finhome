@@ -6,3 +6,7 @@ __pycache__/
 *.pyc
 ~$*.xlsx
 .DS_Store
+
+# clasp: berisi ID skrip/Spreadsheet pribadi, tidak masuk repo
+.clasp.json
+.clasprc.json

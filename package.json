@@ -1,0 +1,15 @@
+{
+  "name": "finhome",
+  "version": "0.1.0",
+  "private": true,
+  "description": "FinHome: pembukuan keluarga dan bisnis (PWA + Google Apps Script + Google Sheets)",
+  "scripts": {
+    "seed": "python coa/validate_coa.py && node tools/gen-seed.js",
+    "test": "node --test \"test/*.test.js\"",
+    "push": "npm run seed && npm test && clasp push --force",
+    "login": "clasp login"
+  },
+  "devDependencies": {
+    "@google/clasp": "^3.4.1"
+  }
+}

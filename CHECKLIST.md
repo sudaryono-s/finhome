@@ -49,10 +49,10 @@ MVP untuk 1 Januari hanya modul Keluarga dan saldo awal. Transaksi Laundry dan P
 
 | # | Keputusan | Usulan | Batas | Status |
 |---|-----------|--------|-------|--------|
-| K1 | Stack | Apps Script + Sheets + PWA di GitHub Pages | 9 Des | ⏳ |
-| K2 | Cakupan MVP 1 Jan | Keluarga saja; Laundry dan Pertanian diinput mundur | 9 Des | ⏳ |
-| K3 | Pengguna dan peran | Ayah = Admin, Mama = Pengelola, karyawan laundry = Operator (hanya Laundry, disetujui tiap minggu) | 9 Des | ⏳ |
-| K4 | Akun Google pemilik data | Akun Ayah atau akun khusus FinHome | 9 Des | ⏳ |
+| K1 | Stack | Apps Script + Sheets + PWA di GitHub Pages | 9 Des | ✅ disetujui 6 Des |
+| K2 | Cakupan MVP 1 Jan | Keluarga saja; Laundry dan Pertanian diinput mundur | 9 Des | ✅ disetujui 6 Des |
+| K3 | Pengguna dan peran | Ayah = Admin, Mama = Pengelola, karyawan laundry = Operator (hanya Laundry, disetujui tiap minggu) | 9 Des | ✅ disetujui 6 Des |
+| K4 | Akun Google pemilik data | Akun Google Ayah (Drive, Sheets, Apps Script, GitHub); folder Drive FinHome sudah dibuat pemilik | 9 Des | ✅ 6 Des |
 | K5 | COA final | 156 akun "Usulan baru" menjadi Aktif atau Hapus; nama Rumah 1–5 diisi | 13 Des | ⏳ |
 | K6 | Utang Hasna | Konfirmasi bahwa Anda yang berutang (asumsi saat ini) | 13 Des | ⏳ |
 | K7 | Laundry | Ada paket member atau tidak; nama rekening bank laundry; daftar layanan dan harga | 13 Des | ⏳ |
@@ -72,12 +72,12 @@ MVP untuk 1 Januari hanya modul Keluarga dan saldo awal. Transaksi Laundry dan P
 - [x] 0.4 Validasi COA otomatis (`coa/validate_coa.py`): lulus, 284 akun
 - [x] 0.5 Seed COA (`db/seed/coa.json` dan `coa.csv`)
 - [x] 0.6 Rencana implementasi dan review (dokumen di atas); kode tol di petunjuk COA diperbaiki menjadi 10-6312
-- [ ] 0.7 Akun Google pemilik data, dengan verifikasi 2 langkah (K4)
-- [ ] 0.8 Folder Drive `FinHome/` berisi `DB`, `Backup`, `Lampiran` dan `Laporan PDF`
+- [x] 0.7 Akun Google pemilik data (K4); aktifkan verifikasi 2 langkah bila belum
+- [x] 0.8 Folder Drive FinHome sudah ada (ID disimpan di Script Properties, tidak di repo); subfolder `Backup`, `Lampiran`, `Laporan PDF` dibuat otomatis oleh `setupDb()`
 - [ ] 0.9 Akun GitHub dan repo `finhome-app` (hanya kode)
-- [ ] 0.10 Node.js LTS dan `clasp` terpasang, login dengan akun pemilik
+- [x] 0.10 Node.js 22 dan `clasp` 3.4.1 terpasang di proyek; login pemilik berhasil (6 Des)
 - [ ] 0.11 RawBT terpasang di HP kasir laundry
-- [ ] 0.12 Keputusan K1–K4
+- [x] 0.12 Keputusan K1–K4 (6 Des)
 
 🛑 **REVIEW 0:** `clasp push` berhasil mengirim fungsi `ping()`, folder Drive sudah ada, dan K1–K4 sudah dijawab.
 
@@ -86,19 +86,24 @@ MVP untuk 1 Januari hanya modul Keluarga dan saldo awal. Transaksi Laundry dan P
 Hasilnya Spreadsheet `FinHome_DB`: satu tab = satu tabel, dan baris 1 berisi nama kolom. Perubahan hanya lewat Apps Script.
 
 - [ ] 1.1 Keputusan K5–K8, lalu COA diekspor ulang ke seed
-- [ ] 1.2 `setupDb()` membuat tab MVP:
+- [x] 1.2 `setupDb()` membuat tab MVP (dijalankan di FinHome_DB 6 Des):
   - `COA`, `Entitas`, `Rekening`
   - `Jurnal`, `JurnalBaris`, `Saldo`, `Periode`
-  - `Pengguna`, `Setting`, `Log`
-  - `Kontak`, `Dinas`, `Pinjaman`, `Investasi`
-- [ ] 1.3 Kolom `Jurnal`: id, tanggal, entitas, jenis, keterangan, ref, status (draf/posting/batal), dibuat_oleh, dibuat_pada, disetujui_oleh, client_id
-- [ ] 1.4 Kolom `JurnalBaris`: id_jurnal, no, kode_akun, debit, kredit, tag_jenis, tag_nilai
-- [ ] 1.5 `importCoa()` dari `db/seed/coa.json`, dengan validasi yang sama seperti `validate_coa.py` (kode ganda, saldo normal, pasangan eliminasi)
-- [ ] 1.6 Tab `Rekening`: 11 Keluarga, 2 Pertanian, 4 Laundry. Akun x-1190 tidak ditampilkan sebagai rekening.
-- [ ] 1.7 Semua tab dilindungi (Protect range) supaya hanya pemilik yang bisa mengubah
-- [ ] 1.8 `setupDb()` dan `importCoa()` bisa dijalankan ulang tanpa menggandakan data
+  - `Pengguna`, `Perangkat`, `Setting`, `Log`
+  - `Kontak`, `Dinas`, `Pinjaman`, `Investasi`, `Antrean` (form cadangan)
+- [x] 1.3 Kolom `Jurnal`: id, tanggal, entitas, jenis, keterangan, ref, status (draf/posting/batal), dibuat_oleh, dibuat_pada, disetujui_oleh, client_id
+- [x] 1.4 Kolom `JurnalBaris`: id_jurnal, no, kode_akun, debit, kredit, tag_jenis, tag_nilai
+- [x] 1.5 `importCoa()` dari `db/seed/coa.json`, dengan validasi yang sama seperti `validate_coa.py` (kode ganda, saldo normal, pasangan eliminasi)
+- [x] 1.6 Tab `Rekening`: 11 Keluarga, 2 Pertanian, 4 Laundry. Akun x-1190 tidak ditampilkan sebagai rekening.
+- [x] 1.7 Semua tab dilindungi (Protect range) supaya hanya pemilik yang bisa mengubah
+- [x] 1.8 `setupDb()` dan `importCoa()` bisa dijalankan ulang tanpa menggandakan data
 
-🛑 **REVIEW 1:** struktur tab diperiksa bersama dan validasi menghasilkan 0 masalah.
+- [x] 1.9 Pemilik membuat Spreadsheet `FinHome_DB` di folder FinHome, lalu skrip ditempel dan dijalankan (langkah di `docs/teknis.md`)
+- [x] 1.10 Uji lokal `npm test`: 9 uji lulus (validasi COA, rekening 11/2/4, impor ulang tanpa ganda, Setting tidak ditimpa)
+
+🛑 **REVIEW 1:** struktur tab diperiksa bersama dan validasi menghasilkan 0 masalah. ✅ 6 Des (pemilik: "Berhasil")
+
+Catatan: K5 (COA final) belum; impor ulang COA cukup lewat `npm run push` lalu menu **FinHome → 2. Impor COA**.
 
 ## Fase 2 — Server Apps Script (12–20 Des)
 
