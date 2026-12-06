@@ -3,18 +3,26 @@ import { API_URL, MODE_TIRUAN } from './config.js';
 
 export class GalatJaringan extends Error {}
 
+const BATAS_MS = 45000;
+
 export async function panggil(aksi, data = {}, token = '') {
   if (MODE_TIRUAN) return tiruan(aksi, data, token);
   let res;
+  // Batas waktu: saat jaringan baru pulih, fetch bisa menggantung tanpa akhir dan menahan sinkron berikutnya.
+  const henti = new AbortController();
+  const jam = setTimeout(() => henti.abort(), BATAS_MS);
   try {
     res = await fetch(API_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify({ aksi, token, data }),
       redirect: 'follow',
+      signal: henti.signal,
     });
   } catch (e) {
-    throw new GalatJaringan('Tidak ada koneksi ke server');
+    throw new GalatJaringan(henti.signal.aborted ? 'Server terlalu lama menjawab' : 'Tidak ada koneksi ke server');
+  } finally {
+    clearTimeout(jam);
   }
   if (!res.ok) throw new GalatJaringan('Server menjawab ' + res.status);
   try {
@@ -43,6 +51,8 @@ async function muatCoaTiruan() {
 
 async function tiruan(aksi, data, token) {
   await new Promise((r) => setTimeout(r, 250));
+  // Uji offline tanpa mematikan jaringan: localStorage['finhome-tiruan-offline'] = '1'.
+  if (localStorage.getItem('finhome-tiruan-offline') === '1') throw new GalatJaringan('Tidak ada koneksi ke server (tiruan)');
   if (aksi === 'ping') return { ok: true, versi: 'tiruan', waktu: new Date().toISOString() };
   if (aksi === 'daftar') {
     T.perangkat = { token: 'tiruan-' + crypto.randomUUID(), email: data.email, status: 'aktif' };

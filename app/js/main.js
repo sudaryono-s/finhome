@@ -423,6 +423,21 @@ async function jalankanSinkron(diam) {
   }
   if (S.tab === 'keluarga' && S.token && $('#riwayat')) tampilRiwayat('10', S.data?.coa || []);
   if (S.tab === 'beranda' && S.token && r.terkirim) layarBeranda();
+  return r;
+}
+
+// Saat HP baru online, jaringan sering belum benar-benar siap: coba beberapa kali dengan jeda
+// bertambah, bukan sekali lalu menunggu 60 detik.
+const JEDA_ONLINE = [1000, 4000, 10000, 20000, 40000];
+let ulangOnline = null;
+function sinkronSaatOnline() {
+  clearTimeout(ulangOnline);
+  let ke = 0;
+  const coba = async () => {
+    const r = await jalankanSinkron(true);
+    if (r && (r.offline || r.sibuk) && ++ke < JEDA_ONLINE.length) ulangOnline = setTimeout(coba, JEDA_ONLINE[ke]);
+  };
+  ulangOnline = setTimeout(coba, JEDA_ONLINE[0]);
 }
 
 ['click', 'keydown', 'touchstart'].forEach((ev) => document.addEventListener(ev, () => { S.terakhirAktif = Date.now(); }, { passive: true }));
@@ -437,7 +452,7 @@ setInterval(() => {
   if (Date.now() - S.terakhirAktif > KUNCI_MENIT * 60000) return kunci();
   if (document.visibilityState === 'visible') jalankanSinkron(true);
 }, 60000);
-window.addEventListener('online', () => jalankanSinkron(false));
+window.addEventListener('online', sinkronSaatOnline);
 window.addEventListener('offline', perbaruiStatusSinkron);
 
 mulai();
