@@ -15,7 +15,14 @@ function readRows_(tab) {
   var sh = sheet_(tab);
   var n = sh.getLastRow() - 1;
   if (n < 1) return [];
-  return sh.getRange(2, 1, n, sh.getLastColumn()).getValues();
+  var rg = sh.getRange(2, 1, n, sh.getLastColumn());
+  return pulihkanTeks(rg.getValues(), rg.getDisplayValues(), kolomTeks(tab));
+}
+
+/** Kolom teks diformat 'Teks biasa' (@) supaya kode akun dan tanggal tidak diubah Sheets. */
+function formatTeks_(sh, tab) {
+  var n = Math.max(sh.getMaxRows() - 1, 1);
+  kolomTeks(tab).forEach(function (c) { sh.getRange(2, c + 1, n, 1).setNumberFormat('@'); });
 }
 
 /** Tulis ulang seluruh data di bawah header; baris sisa lama dibersihkan. */
@@ -26,6 +33,8 @@ function writeRows_(tab, rows) {
   if (!rows.length) return;
   var w = rows.reduce(function (m, r) { return Math.max(m, r.length); }, 0);
   var data = rows.map(function (r) { while (r.length < w) r.push(''); return r; });
+  if (sh.getMaxRows() < data.length + 1) sh.insertRowsAfter(sh.getMaxRows(), data.length + 1 - sh.getMaxRows());
+  formatTeks_(sh, tab);
   sh.getRange(2, 1, data.length, w).setValues(data);
 }
 

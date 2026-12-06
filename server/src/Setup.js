@@ -96,6 +96,10 @@ function setupDb() {
       sh.getRange(1, mulai, 1, kurang.length).setValues([kurang]);
       laporan.push(t.tab + ' +kolom ' + kurang.join(','));
     }
+    // Perbaiki teks yang terlanjur diubah jadi tanggal, lalu kunci format kolom teks.
+    var lama = readRows_(t.tab);
+    formatTeks_(sh, t.tab);
+    if (lama.length) writeRows_(t.tab, t.tab === 'Log' || t.tab === 'JurnalBaris' || t.tab === 'Saldo' ? lama : buangGanda(lama));
     sh.setFrozenRows(1);
     sh.getRange(1, 1, 1, sh.getLastColumn()).setFontWeight('bold').setBackground('#e8f0eb');
     lindungi_(sh);

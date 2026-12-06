@@ -24,6 +24,38 @@ var SCHEMA = [
 
 var PERAN = ['Admin', 'Pengelola', 'Operator', 'Lihat'];
 
+/**
+ * Kolom angka dan centang. Kolom lain disimpan sebagai TEKS BIASA: tanpa itu Google Sheets
+ * mengubah '10-1140' menjadi tanggal 1 Okt 1140 dan '2027-01' menjadi 1 Jan 2027.
+ */
+var KOLOM_ANGKA = ['no', 'debit', 'kredit', 'saldo_akhir', 'urutan', 'pokok', 'angsuran', 'jatuh_tempo_hari',
+  'jumlah', 'harga_rata', 'nominal', 'panjar', 'sppd_diterima'];
+var KOLOM_CENTANG = ['aktif'];
+
+/** Bagian murni: indeks kolom teks sebuah tab. */
+function kolomTeks(tab) {
+  var t = SCHEMA.filter(function (s) { return s.tab === tab; })[0];
+  if (!t) return [];
+  var out = [];
+  t.kolom.forEach(function (k, i) { if (KOLOM_ANGKA.indexOf(k) < 0 && KOLOM_CENTANG.indexOf(k) < 0) out.push(i); });
+  return out;
+}
+
+/** Bagian murni: sel teks yang terlanjur jadi tanggal dikembalikan ke teks tampilannya. */
+function pulihkanTeks(nilai, tampil, idxTeks) {
+  return nilai.map(function (r, i) {
+    return r.map(function (v, c) {
+      return idxTeks.indexOf(c) >= 0 && Object.prototype.toString.call(v) === '[object Date]' ? tampil[i][c] : v;
+    });
+  });
+}
+
+/** Bagian murni: buang baris ganda menurut kolom pertama (yang pertama dipertahankan). */
+function buangGanda(rows) {
+  var ada = {};
+  return rows.filter(function (r) { var k = String(r[0]); if (k === '' || ada[k]) return false; ada[k] = true; return true; });
+}
+
 /** Tanggal mulai pencatatan (bawaan; nilai di tab Setting yang berlaku). Tahun buku selalu 1 Jan – 31 Des. */
 var MULAI_BUKU = '2026-12-01';
 

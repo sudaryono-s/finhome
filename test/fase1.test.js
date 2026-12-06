@@ -81,3 +81,13 @@ test('nama tab unik dan setiap tab punya kolom', () => {
   assert.equal(new Set(names).size, names.length);
   assert.ok(S.SCHEMA.every((t) => t.kolom.length > 0 && new Set(t.kolom).size === t.kolom.length));
 });
+
+test('kolom teks: kode akun dan periode tidak boleh jadi tanggal', () => {
+  assert.deepEqual(clone(S.kolomTeks('COA')), [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  assert.deepEqual(clone(S.kolomTeks('JurnalBaris')), [0, 2, 5, 6, 7]);
+  assert.deepEqual(clone(S.kolomTeks('Entitas')), [0, 1, 2, 3]);
+  const tgl = new Date(Date.UTC(1140, 9, 1));
+  const r = clone(S.pulihkanTeks([[tgl, 'Kas', 5]], [['10-1140', 'Kas', '5']], [0, 1]));
+  assert.deepEqual(r, [['10-1140', 'Kas', 5]]);
+  assert.deepEqual(clone(S.buangGanda([['2027-01', 'buka'], ['2027-01', 'buka'], ['', 'x'], ['2026-12', 'buka']])), [['2027-01', 'buka'], ['2026-12', 'buka']]);
+});
