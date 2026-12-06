@@ -38,8 +38,14 @@ function writeRows_(tab, rows) {
   sh.getRange(2, 1, data.length, w).setValues(data);
 }
 
+/** Tambah satu baris di bawah data. Kolom teks diberi format @ dulu: appendRow() bawaan
+ *  mengubah "0812..." jadi angka dan "10-1140" jadi tanggal. */
 function appendRow_(tab, row) {
-  sheet_(tab).appendRow(row);
+  var sh = sheet_(tab);
+  var r = sh.getLastRow() + 1;
+  if (r > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), 1);
+  kolomTeks(tab).forEach(function (c) { if (c < row.length) sh.getRange(r, c + 1).setNumberFormat('@'); });
+  sh.getRange(r, 1, 1, row.length).setValues([row.map(function (v) { return v === undefined || v === null ? '' : v; })]);
 }
 
 function nowIso_() {
