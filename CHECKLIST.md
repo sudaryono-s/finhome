@@ -139,28 +139,19 @@ Kode server ada di folder `server/` dan dikirim ke Apps Script dengan `npm run p
 
 ## Fase 3 — Aplikasi PWA dasar (16–23 Des)
 
-- [ ] 3.1 Tambahkan layar yang belum ada ke mockup:
-  - Pendaftaran HP dan PIN.
-  - Kelola pengguna.
-  - Persetujuan draf.
-  - Batal jurnal.
-  - Status sinkron.
-  - Tutup buku.
-  - Saldo awal.
-- [ ] 3.2 Kerangka `app/`: `index.html`, `manifest.json`, `sw.js`, dan modul JavaScript per layar, tanpa framework
-- [ ] 3.3 Tema dan komponen dari mockup: warna, tipografi, menu bawah
-- [ ] 3.4 `api.js`: `fetch` POST dengan `Content-Type: text/plain` (tanpa preflight CORS)
-- [ ] 3.5 IndexedDB menyimpan:
-  - Salinan COA, rekening dan setting.
-  - Antrean keluar, masing-masing dengan `client_id`.
-  - Salinan saldo dan laporan terakhir.
-- [ ] 3.6 Sinkronisasi:
-  - Otomatis saat online, saat aplikasi dibuka, dan saat tombol Sinkron ditekan.
-  - Penanda jumlah transaksi yang belum terkirim.
-  - Pesan galat yang jelas bila server menolak.
-- [ ] 3.7 Pendaftaran perangkat dengan persetujuan Admin; PIN 6 digit; kunci otomatis setelah 5 menit tidak dipakai
-- [ ] 3.8 Beranda: total kas dan kekayaan bersih tersembunyi, tampil 2 menit saat diketuk
-- [ ] 3.9 Deploy otomatis ke GitHub Pages; versi service worker dinaikkan setiap rilis
+- [~] 3.1 Layar baru dibuat langsung di aplikasi (bukan di mockup):
+  - ✅ Pendaftaran HP dan PIN, status sinkron.
+  - Menyusul di fase terkait: kelola pengguna, persetujuan draf, batal jurnal, tutup buku, saldo awal.
+- [x] 3.2 Kerangka `app/`: `index.html`, `manifest.json`, `sw.js`, modul ES tanpa framework
+- [x] 3.3 Tema dan komponen dari mockup: warna, tipografi, menu bawah
+- [x] 3.4 `api.js`: `fetch` POST `text/plain`; mode tiruan `?tiruan=1` untuk uji di laptop
+- [x] 3.5 IndexedDB: salinan data server (`kv`), antrean keluar dengan `client_id`, riwayat terkirim
+- [x] 3.6 Sinkronisasi otomatis (buka, online, tiap 60 detik) dan manual; penanda antrean; galat penolakan ditampilkan per transaksi
+- [x] 3.7 Pendaftaran perangkat + persetujuan Admin; PIN 6 digit (token terenkripsi AES-GCM); kunci otomatis 5 menit
+- [x] 3.8 Beranda: total tersembunyi, tampil 2 menit saat diketuk
+- [ ] 3.9 Publikasi ke GitHub Pages (menunggu verifikasi email GitHub dan repo dibuat); versi service worker dinaikkan setiap rilis
+- [x] 3.10 Uji di browser (mode tiruan): daftar, PIN salah/benar, Keluar/Masuk/Pindah, tolak pindah ke rekening sama, saldo & Beranda, kunci. Perbaikan: tanggal bawaan tidak sebelum 1 Jan 2027, menu bawah tersembunyi saat terkunci, label "terkirim"
+- [ ] 3.11 Uji ujung-ke-ujung dari HP ke server asli (sekaligus 2.11), termasuk mode pesawat
 
 🛑 **REVIEW 3:** aplikasi terpasang di HP Ayah dan Mama, terdaftar, dan jurnal yang dicatat dalam mode pesawat terkirim otomatis saat online.
 

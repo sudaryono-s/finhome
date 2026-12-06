@@ -1,0 +1,83 @@
+// Panggilan ke server Apps Script. POST text/plain supaya browser tidak mengirim preflight CORS.
+import { API_URL, MODE_TIRUAN } from './config.js';
+
+export class GalatJaringan extends Error {}
+
+export async function panggil(aksi, data = {}, token = '') {
+  if (MODE_TIRUAN) return tiruan(aksi, data, token);
+  let res;
+  try {
+    res = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ aksi, token, data }),
+      redirect: 'follow',
+    });
+  } catch (e) {
+    throw new GalatJaringan('Tidak ada koneksi ke server');
+  }
+  if (!res.ok) throw new GalatJaringan('Server menjawab ' + res.status);
+  try {
+    return await res.json();
+  } catch {
+    throw new GalatJaringan('Jawaban server tidak terbaca');
+  }
+}
+
+// ---------- Mode tiruan (?tiruan=1): server palsu di memori untuk uji di laptop ----------
+
+// Status tiruan disimpan di localStorage agar tahan reload (hanya di mode tiruan).
+const KUNCI_T = 'finhome-tiruan';
+const T = Object.assign({ perangkat: null, jurnal: [], saldo: [], urut: 0 }, JSON.parse(localStorage.getItem(KUNCI_T) || '{}'), { coa: null });
+const simpanT = () => localStorage.setItem(KUNCI_T, JSON.stringify({ ...T, coa: undefined }));
+
+async function muatCoaTiruan() {
+  if (T.coa) return T.coa;
+  // Saat uji lokal, folder repo dilayani dari akar sehingga seed COA bisa dibaca.
+  const r = await fetch('../db/seed/coa.json');
+  const s = await r.json();
+  T.coa = s.accounts.map((a) => ({ kode: a.code, nama: a.name, kelompok: a.group, sub: a.subgroup, normal: a.normal_balance, status: a.status }));
+  return T.coa;
+}
+
+async function tiruan(aksi, data, token) {
+  await new Promise((r) => setTimeout(r, 250));
+  if (aksi === 'ping') return { ok: true, versi: 'tiruan', waktu: new Date().toISOString() };
+  if (aksi === 'daftar') {
+    T.perangkat = { token: 'tiruan-' + crypto.randomUUID(), email: data.email, status: 'aktif' };
+    simpanT();
+    return { ok: true, id: 'P-tiruan', token: T.perangkat.token, status: 'menunggu' };
+  }
+  if (!T.perangkat || token !== T.perangkat.token) return { ok: false, galat: 'Perangkat tidak dikenal' };
+  const user = { email: T.perangkat.email, nama: 'Ayah', peran: 'Admin', entitas: ['10', '20', '30'] };
+  if (aksi === 'status') return { ok: true, user };
+  if (aksi === 'bootstrap') {
+    const coa = await muatCoaTiruan();
+    const rekening = coa.filter((a) => a.sub === 'Kas & bank' && !/-1190$/.test(a.kode))
+      .map((a, i) => ({ akun: a.kode, label: a.nama, entitas: a.kode.slice(0, 2), urutan: i + 1 }));
+    const periode = Array.from({ length: 12 }, (_, i) => ({ periode: '2027-' + String(i + 1).padStart(2, '0'), status: 'buka' }));
+    return { ok: true, versi: 'tiruan', user, coa, rekening, setting: { mulai_buku: '2027-01-01' }, periode, saldo: T.saldo };
+  }
+  if (aksi === 'postJurnal') {
+    const j = data.jurnal;
+    const ada = T.jurnal.find((x) => x.client_id === j.client_id);
+    if (ada) return { ok: true, ulang: true, jurnal: [{ id: ada.id, status: 'posting' }] };
+    const d = j.baris.reduce((s, b) => s + b.debit, 0), k = j.baris.reduce((s, b) => s + b.kredit, 0);
+    if (d !== k) return { ok: false, galat: ['Tidak seimbang: debit ' + d + ' ≠ kredit ' + k] };
+    if (j.tanggal < '2027-01-01') return { ok: false, galat: ['Tanggal sebelum mulai buku 2027-01-01'] };
+    const id = 'J-' + j.tanggal.replace(/-/g, '') + '-' + String(++T.urut).padStart(4, '0');
+    T.jurnal.push({ ...j, id });
+    const coa = await muatCoaTiruan();
+    const normal = Object.fromEntries(coa.map((a) => [a.kode, a.normal]));
+    const p = j.tanggal.slice(0, 7);
+    for (const b of j.baris) {
+      let r = T.saldo.find((x) => x[0] === p && x[1] === b.akun);
+      if (!r) { r = [p, b.akun, 0, 0, 0]; T.saldo.push(r); }
+      r[2] += b.debit; r[3] += b.kredit;
+      r[4] += (b.debit - b.kredit) * (normal[b.akun] === 'Kredit' ? -1 : 1);
+    }
+    simpanT();
+    return { ok: true, jurnal: [{ id, status: 'posting', client_id: j.client_id }] };
+  }
+  return { ok: false, galat: 'Aksi tiruan belum ada: ' + aksi };
+}

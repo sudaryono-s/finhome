@@ -1,0 +1,80 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const path = require('path');
+const { pathToFileURL } = require('url');
+const { loadServer } = require('./load');
+
+const imp = (f) => import(pathToFileURL(path.join(__dirname, '..', 'app', 'js', f)).href);
+const S = loadServer();
+const coa = S.COA_SEED.accounts.map((a) => ({ kode: a.code, nama: a.name, kelompok: a.group, sub: a.subgroup, normal: a.normal_balance, status: a.status }));
+const akun = Object.fromEntries(S.COA_SEED.accounts.map((a) => [a.code, { nama: a.name, status: a.status }]));
+const periode = Object.fromEntries(JSON.parse(JSON.stringify(S.periodeRows('2027'))).map((r) => [r[0], r[1]]));
+const ctx = { akun, periode, user: { email: 'a', peran: 'Admin', entitas_boleh: ['10', '20', '30'], aktif: true }, mulai_buku: '2027-01-01' };
+
+test('format rupiah, ringkas, baca nominal', async () => {
+  const F = await imp('format.js');
+  assert.equal(F.rupiah(1250000), 'Rp 1.250.000');
+  assert.equal(F.rupiah(-500), '−Rp 500');
+  assert.equal(F.ringkas(1250000), '1,25 jt');
+  assert.equal(F.ringkas(2500000000), '2,5 M');
+  assert.equal(F.ringkas(15000), '15 rb');
+  assert.equal(F.bacaNominal('1.250.000'), 1250000);
+  assert.equal(F.bacaNominal('Rp 45,000'), 45000);
+  assert.equal(F.bacaNominal(''), 0);
+  assert.equal(F.tanggalPendek('2027-01-05'), '5 Jan 2027');
+});
+
+test('form Masuk/Keluar/Pindah menghasilkan jurnal yang lolos validasi server', async () => {
+  const J = await imp('jurnal.js');
+  const dasar = { entitas: '10', tanggal: '2027-01-05', nominal: 150000, rekening: '10-1120', keterangan: 'uji' };
+  const kasus = [
+    { jenis: 'keluar', kategori: '10-5210', harap: [['10-5210', 150000, 0], ['10-1120', 0, 150000]] },
+    { jenis: 'masuk', kategori: '10-4110', harap: [['10-1120', 150000, 0], ['10-4110', 0, 150000]] },
+    { jenis: 'pindah', rekening_tujuan: '10-1140', harap: [['10-1140', 150000, 0], ['10-1120', 0, 150000]] },
+  ];
+  for (const k of kasus) {
+    const r = J.buatJurnal({ ...dasar, ...k, client_id: 'cid-' + k.jenis + '-0001' });
+    assert.ok(r.jurnal, JSON.stringify(r.galat));
+    assert.deepEqual(r.jurnal.baris.map((b) => [b.akun, b.debit, b.kredit]), k.harap);
+    assert.deepEqual(JSON.parse(JSON.stringify(S.validateJurnal(r.jurnal, ctx))), [], k.jenis);
+  }
+});
+
+test('form menolak nominal nol, rekening kosong, pindah ke rekening yang sama', async () => {
+  const J = await imp('jurnal.js');
+  assert.match(J.buatJurnal({ jenis: 'keluar', nominal: 0, rekening: '10-1120', kategori: '10-5210' }).galat.join(), /Nominal/);
+  assert.match(J.buatJurnal({ jenis: 'keluar', nominal: 5, kategori: '10-5210' }).galat.join(), /rekening/);
+  assert.match(J.buatJurnal({ jenis: 'pindah', nominal: 5, rekening: '10-1120', rekening_tujuan: '10-1120' }).galat.join(), /sama/);
+  assert.match(J.buatJurnal({ jenis: 'masuk', nominal: 5, rekening: '10-1120' }).galat.join(), /kategori/);
+});
+
+test('kategori: Keluar mendahulukan biaya, Masuk mendahulukan pendapatan, tanpa kas & bank', async () => {
+  const J = await imp('jurnal.js');
+  const keluar = J.kategoriUntuk(coa, '10', 'keluar');
+  const masuk = J.kategoriUntuk(coa, '10', 'masuk');
+  assert.equal(keluar[0].kode[3], '5');
+  assert.equal(masuk[0].kode[3], '4');
+  assert.ok(keluar.every((a) => a.sub !== 'Kas & bank' && a.kode.startsWith('10-')));
+  assert.ok(keluar.some((a) => a.kode === '10-6312'));
+  assert.ok(masuk.some((a) => a.kode === '10-2410'));
+});
+
+test('saldo terakhir + antrean di HP, dan ringkasan kas / kekayaan bersih', async () => {
+  const J = await imp('jurnal.js');
+  const normal = Object.fromEntries(coa.map((a) => [a.kode, a.normal]));
+  const saldoRows = [
+    ['2027-01', '10-1120', 10000000, 0, 10000000],
+    ['2027-02', '10-1120', 0, 2000000, 8000000],
+    ['2027-01', '10-3110', 0, 10000000, 10000000],
+    ['2027-01', '10-2410', 0, 3000000, 3000000],
+    ['2027-01', '10-1110', 3000000, 0, 3000000],
+  ];
+  const antre = [{ baris: [{ akun: '10-5210', debit: 500000, kredit: 0 }, { akun: '10-1120', debit: 0, kredit: 500000 }] }];
+  const s = J.saldoTerakhir(saldoRows, normal, antre);
+  assert.equal(s['10-1120'], 7500000);
+  assert.equal(s['10-5210'], 500000);
+  const R = J.ringkasan(coa, s);
+  assert.equal(R['10'].kas, 10500000);
+  assert.equal(R['10'].kewajiban, 3000000);
+  assert.equal(R['10'].bersih, 7500000);
+});

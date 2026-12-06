@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1F6B4F">
+  <meta name="description" content="Pembukuan keluarga dan usaha">
+  <title>FinHome</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <header class="atas">
+    <div class="judul" id="judul">FinHome</div>
+    <button class="status-sinkron" id="status-sinkron" type="button" hidden></button>
+  </header>
+  <main id="layar" aria-live="polite"></main>
+  <nav class="bawah" id="nav" hidden>
+    <button type="button" data-tab="beranda"><span class="ik">⌂</span>Beranda</button>
+    <button type="button" data-tab="keluarga"><span class="ik">◉</span>Keluarga</button>
+    <button type="button" data-tab="bisnis"><span class="ik">▦</span>Bisnis</button>
+    <button type="button" data-tab="setting"><span class="ik">⚙</span>Setting</button>
+  </nav>
+  <div class="toast" id="toast" role="status" hidden></div>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

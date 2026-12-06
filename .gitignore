@@ -10,3 +10,5 @@ __pycache__/
 # clasp: berisi ID skrip/Spreadsheet pribadi, tidak masuk repo
 .clasp.json
 .clasprc.json
+.claude/launch.json
+.claude/settings.local.json
