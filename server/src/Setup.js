@@ -9,6 +9,14 @@ function onOpen() {
     .addItem('1. Siapkan struktur (setupDb)', 'setupDb')
     .addItem('2. Impor COA (importCoa)', 'importCoa')
     .addItem('Cek struktur', 'cekStruktur')
+    .addSeparator()
+    .addItem('Tambah / ubah pengguna', 'menuTambahPengguna')
+    .addItem('Setujui perangkat', 'menuSetujuiPerangkat')
+    .addItem('Nonaktifkan perangkat', 'menuNonaktifkanPerangkat')
+    .addItem('Hitung ulang saldo', 'hitungUlangSaldo')
+    .addSeparator()
+    .addItem('Pasang jadwal backup harian', 'pasangJadwal')
+    .addItem('Backup sekarang', 'backupHarian')
     .addToUi();
 }
 

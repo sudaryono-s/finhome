@@ -25,6 +25,14 @@ Data keuangan, email, ID Spreadsheet dan ID folder tidak disimpan di repo. `.cla
 6. Buka Spreadsheet, muat ulang, lalu menu **FinHome → 1. Siapkan struktur**. Pertama kali Google meminta izin: pilih akun pemilik → Lanjutan → Buka FinHome Server → Izinkan.
 7. Menu **FinHome → 2. Impor COA**, lalu **Cek struktur** untuk melihat jumlah baris per tab.
 
+## Menerbitkan perubahan server
+
+1. `npm run push`: membuat seed, menjalankan uji lokal, lalu `clasp push --force`.
+2. `npx clasp deployments`: lihat ID Web App (yang berawalan `AKfycb`).
+3. `npx clasp redeploy <ID Web App>`: alamat Web App tetap sama, versi naik.
+
+Tanpa langkah 3, Web App tetap menjalankan versi lama; menu di Sheet langsung memakai kode baru.
+
 ## Mengubah COA
 
 Ubah `coa/coa_data.py` → `npm run push` → menu **FinHome → 2. Impor COA**. Impor aman diulang: akun dengan kode sama diperbarui, akun tambahan yang hanya ada di Sheet tetap disimpan, rekening yang sudah ada tidak ditimpa.

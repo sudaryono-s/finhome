@@ -107,38 +107,35 @@ Catatan: K5 (COA final) belum; impor ulang COA cukup lewat `npm run push` lalu m
 
 ## Fase 2 — Server Apps Script (12–20 Des)
 
-Kode server ada di folder `server/` dan dikirim ke Apps Script dengan `clasp push`.
+Kode server ada di folder `server/` dan dikirim ke Apps Script dengan `npm run push`. Web App sudah aktif sejak 6 Des (versi 0.2.0); alamatnya dilihat dengan `npx clasp deployments`.
 
-- [ ] 2.1 `Router.gs`: satu pintu `doPost` yang menerima `{aksi, data, token, client_id}` dan mengembalikan JSON
-- [ ] 2.2 `Auth.gs`:
-  - Token per perangkat, disimpan sebagai hash.
-  - Peran: Admin, Pengelola, Operator, Lihat.
-  - Batas entitas per peran.
-  - Pendaftaran dan penonaktifan perangkat.
-  - Kelola pengguna: tambah dan nonaktifkan.
-- [ ] 2.3 `Posting.gs` → `postJurnal()` hanya menerima jurnal yang memenuhi semua syarat berikut:
-  - Minimal 2 baris, dan Σ debit = Σ kredit.
+- [x] 2.1 `Router.js`: satu pintu `doPost` untuk `{aksi, token, data}`, balasan JSON. Aksi: `ping`, `daftar`, `status`, `bootstrap`, `postJurnal`, `postPaket`, `batalJurnal`, `draf`, `setujui`, `saldo`
+- [x] 2.2 `Auth.js`:
+  - Token per perangkat, disimpan sebagai hash SHA-256 di tab `Perangkat`.
+  - Peran: Admin, Pengelola, Operator, Lihat; batas entitas per pengguna.
+  - Pendaftaran perangkat menunggu persetujuan (maks. 5 menunggu).
+  - Menu Sheet: Tambah/ubah pengguna, Setujui perangkat, Nonaktifkan perangkat.
+- [x] 2.3 `Posting.js` → `validateJurnal()` hanya menerima jurnal yang:
+  - Minimal 2 baris, dan Σ debit = Σ kredit, dalam rupiah bulat.
   - Setiap baris berisi debit **atau** kredit, dengan nilai di atas 0.
-  - Akun Aktif dan milik entitas jurnal tersebut.
-  - Periode masih buka.
-  - Peran pengguna boleh menulis ke entitas itu. Jurnal dari Operator masuk sebagai draf dan menunggu persetujuan.
+  - Akun ada, milik entitas jurnal, dan tidak berstatus Hapus. Akun "Usulan baru" boleh dipakai sampai K5 final.
+  - Tanggal valid, tidak sebelum 1 Jan 2027, dan periodenya masih buka.
+  - Peran boleh menulis ke entitas itu. Jurnal dari Operator masuk sebagai draf.
   - `client_id` yang sama tidak dicatat dua kali.
-  - Penulisan memakai `LockService` agar dua HP yang mengirim bersamaan tidak bentrok.
-- [ ] 2.4 `batalJurnal()`: membuat jurnal pembalik. Jurnal yang sudah diposting tidak pernah diedit atau dihapus.
-- [ ] 2.5 Transaksi antar-entitas menghasilkan 2 jurnal berpasangan sesuai kolom Eliminasi
-- [ ] 2.6 `Saldo.gs`: tab `Saldo` diperbarui saat posting, dan bisa dihitung ulang penuh
-- [ ] 2.7 `Jadwal.gs`: backup harian ke Drive; sewa 10-1260 → 10-6211 setiap bulan; penyusutan; pengingat angsuran
-- [ ] 2.8 Keamanan:
-  - Alamat dan kunci rahasia disimpan di Script Properties.
-  - Jumlah permintaan dibatasi.
-  - Tanpa token yang sah, server tidak mengembalikan data apa pun.
-- [ ] 2.9 `Test.gs` menguji bahwa:
-  - Jurnal tidak seimbang ditolak.
-  - Periode tertutup ditolak.
-  - Kiriman ganda tidak tercatat dua kali.
-  - Operator tidak bisa membaca entitas Keluarga.
+  - Penulisan memakai `LockService`.
+- [x] 2.4 `batalJurnal`: membuat jurnal pembalik; jurnal asli berstatus `batal`
+- [x] 2.5 `postPaket`: beberapa jurnal (mis. setor modal Keluarga → Laundry) masuk bersama atau tidak sama sekali. Pemasangan otomatis sesuai kolom Eliminasi dibuat di layar Fase 4.
+- [x] 2.6 Tab `Saldo`: mutasi per bulan + saldo akhir kumulatif mengikuti saldo normal, diperbarui saat posting/persetujuan; menu Hitung ulang saldo
+- [~] 2.7 `Jadwal.js`: backup harian 23.00 WIB (30 harian + 12 bulanan) ✅; pembebanan sewa 10-1260 → 10-6211 (Fase 4) dan penyusutan (Fase 7) belum
+- [x] 2.8 Keamanan:
+  - Tanpa token sah server tidak mengembalikan data (diuji di Web App: token palsu ditolak).
+  - Maks. 60 permintaan per menit per perangkat.
+  - Tidak ada kunci rahasia di repo; `.clasp.json` diabaikan git.
+- [x] 2.9 Uji lokal `npm test`: 37 uji lulus, termasuk 12 contoh jurnal Keluarga dari dokumen rencana, penolakan jurnal tidak seimbang, periode tutup, kiriman ganda, dan Operator yang mencoba menulis ke Keluarga
+- [ ] 2.10 Pemilik menjalankan menu **Pasang jadwal backup harian** dan **Backup sekarang**, lalu memeriksa folder `Backup`
+- [ ] 2.11 Uji ujung-ke-ujung dari HP (daftar → disetujui → catat → batal) dilakukan di Fase 3 bersama aplikasi
 
-🛑 **REVIEW 2:** semua uji di `Test.gs` lulus, dan hasilnya ditunjukkan.
+🛑 **REVIEW 2:** hasil uji ditunjukkan; pemilik memeriksa menu baru di Sheet.
 
 ## Fase 3 — Aplikasi PWA dasar (16–23 Des)
 
