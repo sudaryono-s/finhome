@@ -133,7 +133,7 @@ Kode server ada di folder `server/` dan dikirim ke Apps Script dengan `npm run p
   - Tidak ada kunci rahasia di repo; `.clasp.json` diabaikan git.
 - [x] 2.9 Uji lokal `npm test`: 37 uji lulus, termasuk 12 contoh jurnal Keluarga dari dokumen rencana, penolakan jurnal tidak seimbang, periode tutup, kiriman ganda, dan Operator yang mencoba menulis ke Keluarga
 - [ ] 2.10 Pemilik menjalankan menu **Pasang jadwal backup harian** dan **Backup sekarang**, lalu memeriksa folder `Backup`
-- [ ] 2.11 Uji ujung-ke-ujung dari HP (daftar → disetujui → catat → batal) dilakukan di Fase 3 bersama aplikasi
+- [~] 2.11 Uji ujung-ke-ujung dari HP: daftar → disetujui → catat ✅ (6 Des 2026); batal jurnal belum diuji
 
 🛑 **REVIEW 2:** hasil uji ditunjukkan; pemilik memeriksa menu baru di Sheet.
 
@@ -149,9 +149,9 @@ Kode server ada di folder `server/` dan dikirim ke Apps Script dengan `npm run p
 - [x] 3.6 Sinkronisasi otomatis (buka, online, tiap 60 detik) dan manual; penanda antrean; galat penolakan ditampilkan per transaksi
 - [x] 3.7 Pendaftaran perangkat + persetujuan Admin; PIN 6 digit (token terenkripsi AES-GCM); kunci otomatis 5 menit
 - [x] 3.8 Beranda: total tersembunyi, tampil 2 menit saat diketuk
-- [ ] 3.9 Publikasi ke GitHub Pages (menunggu verifikasi email GitHub dan repo dibuat); versi service worker dinaikkan setiap rilis
+- [x] 3.9 Terbit di https://sudaryono-s.github.io/finhome/ lewat GitHub Actions (6 Des 2026); versi service worker dinaikkan setiap rilis
 - [x] 3.10 Uji di browser (mode tiruan): daftar, PIN salah/benar, Keluar/Masuk/Pindah, tolak pindah ke rekening sama, saldo & Beranda, kunci. Perbaikan: tanggal bawaan = hari ini (tidak sebelum `mulai_buku`), menu bawah tersembunyi saat terkunci, label "terkirim"
-- [ ] 3.11 Uji ujung-ke-ujung dari HP ke server asli (sekaligus 2.11), termasuk mode pesawat
+- [x] 3.11 Uji dari HP ke server asli lolos (6 Des 2026): 2 jurnal masuk, saldo cocok; transaksi saat mode pesawat terkirim sendiri setelah online (v0.3.1)
 
 🛑 **REVIEW 3:** aplikasi terpasang di HP Ayah dan Mama, terdaftar, dan jurnal yang dicatat dalam mode pesawat terkirim otomatis saat online.
 
