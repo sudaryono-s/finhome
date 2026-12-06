@@ -3,12 +3,14 @@
  * berisi JSON { aksi, token, data }. Balasan selalu JSON { ok, ... } atau { ok: false, galat }.
  */
 
-var VERSI_SERVER = '0.2.0';
+var VERSI_SERVER = '0.3.0';
 
 /** Aksi yang boleh dipanggil tanpa token. */
 var AKSI_TANPA_TOKEN = {
   ping: function () { return { ok: true, versi: VERSI_SERVER, waktu: nowIso_() }; },
-  daftar: function (d) { return daftarPerangkat_(d.email, d.nama_perangkat); }
+  daftar: function (d) { return daftarPerangkat_(d.email, d.nama_perangkat); },
+  lupaPin: function (d) { return lupaPin_(d.id, d.email); },
+  resetPin: function (d) { return resetPin_(d.id, d.kode); }
 };
 
 /** Aksi yang butuh token sah; fungsi menerima (data, user). */

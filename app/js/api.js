@@ -59,6 +59,14 @@ async function tiruan(aksi, data, token) {
     simpanT();
     return { ok: true, id: 'P-tiruan', token: T.perangkat.token, status: 'menunggu' };
   }
+  // Lupa PIN tiruan: kode selalu 246810 (tidak ada email sungguhan).
+  if (aksi === 'lupaPin') return { ok: true, pesan: 'TIRUAN: kode reset 246810 (di server asli dikirim ke ' + data.email + ').' };
+  if (aksi === 'resetPin') {
+    if (data.kode !== '246810') return { ok: false, galat: 'Kode salah' };
+    T.perangkat.token = 'tiruan-' + crypto.randomUUID();
+    simpanT();
+    return { ok: true, token: T.perangkat.token };
+  }
   if (!T.perangkat || token !== T.perangkat.token) return { ok: false, galat: 'Perangkat tidak dikenal' };
   const user = { email: T.perangkat.email, nama: 'Ayah', peran: 'Admin', entitas: ['10', '20', '30'] };
   if (aksi === 'status') return { ok: true, user };

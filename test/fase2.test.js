@@ -236,3 +236,12 @@ test('pendapatan & biaya mulai nol tiap 1 Januari; kas, utang, modal berlanjut',
   assert.equal(S.akunNominal('10-5110'), true);
   assert.equal(S.akunNominal('30-2210'), false);
 });
+
+test('kode reset PIN: benar, salah, kedaluwarsa, terlalu banyak coba', () => {
+  const rec = { hash: 'abc', sampai: 1000, coba: 0 };
+  assert.equal(S.periksaKodeReset(rec, 'abc', 500).ok, true);
+  assert.equal(S.periksaKodeReset(rec, 'xyz', 500).salah, true);
+  assert.match(S.periksaKodeReset(rec, 'abc', 1001).galat, /kedaluwarsa/);
+  assert.match(S.periksaKodeReset({ ...rec, coba: 5 }, 'abc', 500).galat, /Terlalu banyak/);
+  assert.match(S.periksaKodeReset(null, 'abc', 500).galat, /tidak ada/);
+});

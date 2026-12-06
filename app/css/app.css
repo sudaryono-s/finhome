@@ -130,3 +130,5 @@ input.nominal { font-size: 22px; font-weight: 700; font-variant-numeric: tabular
 }
 .tengah { text-align: center; }
 .logo { width: 72px; height: 72px; border-radius: 18px; display: block; margin: 12px auto; }
+.papan-bawah { max-width: 300px; margin: 16px auto 0; }
+.tautan { display: block; margin: 10px auto 0; border: 0; background: none; color: var(--hijau); font-weight: 600; padding: 8px 12px; cursor: pointer; }

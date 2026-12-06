@@ -76,7 +76,7 @@ function layarDaftar(pesan = '') {
       <input id="d-pin" type="password" inputmode="numeric" pattern="\\d{6}" maxlength="6" required>
       <label for="d-pin2">Ulangi PIN</label>
       <input id="d-pin2" type="password" inputmode="numeric" pattern="\\d{6}" maxlength="6" required>
-      <p class="redup kecil" style="margin-top:10px">PIN mengunci data di HP ini. Bila lupa PIN, HP harus didaftarkan ulang.</p>
+      <p class="redup kecil" style="margin-top:10px">PIN mengunci data di HP ini. Bila lupa PIN, buat PIN baru lewat kode yang dikirim ke email.</p>
       <button class="tombol" type="submit">Daftar</button>
     </form>`;
   $('#f-daftar').onsubmit = async (e) => {
@@ -154,34 +154,110 @@ function layarPin(pesan = '') {
     <h2 class="tengah">Masukkan PIN</h2>
     <p class="redup tengah kecil">${esc(S.perangkat.nama_perangkat)} · ${esc(S.perangkat.email)}</p>
     <div class="pin" id="titik">${'<span></span>'.repeat(6)}</div>
-    ${pesan ? `<div class="galat tengah">${esc(pesan)}</div>` : ''}
+    <div id="pin-pesan">${pesan ? `<div class="galat tengah">${esc(pesan)}</div>` : ''}</div>
     <div class="papan" id="papan">
       ${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<button type="button" data-n="${n}">${n}</button>`).join('')}
       <button type="button" class="kosong" tabindex="-1"></button>
       <button type="button" data-n="0">0</button>
       <button type="button" data-n="hapus" aria-label="Hapus">⌫</button>
+    </div>
+    <div class="papan-bawah">
+      <button class="tombol" id="b-lanjut" type="button" disabled>Lanjutkan</button>
+      <button class="tautan" id="b-lupa" type="button">Lupa PIN?</button>
     </div>`;
-  const gambar = () => document.querySelectorAll('#titik span').forEach((s, i) => s.classList.toggle('isi', i < isi.length));
+  const tombol = $('#b-lanjut');
+  const gambar = () => {
+    document.querySelectorAll('#titik span').forEach((s, i) => s.classList.toggle('isi', i < isi.length));
+    tombol.disabled = isi.length !== 6;
+  };
   let memeriksa = false;
-  const tekan = async (n) => {
+  // PIN 6 angka diproses otomatis; tombol Lanjutkan untuk memproses ulang atau bila pengguna lebih suka menekan.
+  const lanjut = async () => {
+    if (memeriksa || isi.length !== 6) return;
+    memeriksa = true;
+    tombol.disabled = true; tombol.textContent = 'Memeriksa PIN…';
+    $('#pin-pesan').innerHTML = '';
+    await new Promise((r) => setTimeout(r, 30)); // beri waktu layar menggambar status sebelum hitungan berat
+    const token = await bukaToken(S.perangkat.kunci, isi);
+    if (!token) return layarPin('PIN salah');
+    S.token = token;
+    S.terakhirAktif = Date.now();
+    tombol.textContent = 'Menghubungkan ke server…';
+    cekStatusLalu();
+  };
+  const tekan = (n) => {
     if (memeriksa) return;
     if (n === 'hapus') isi = isi.slice(0, -1);
     else if (isi.length < 6) isi += n;
     gambar();
-    if (isi.length === 6) {
-      memeriksa = true;
-      const token = await bukaToken(S.perangkat.kunci, isi);
-      if (!token) return layarPin('PIN salah');
-      S.token = token;
-      S.terakhirAktif = Date.now();
-      cekStatusLalu();
-    }
+    if (isi.length === 6) lanjut();
   };
   $('#papan').onclick = (e) => { const n = e.target.closest('button')?.dataset.n; if (n) tekan(n); };
+  tombol.onclick = lanjut;
+  $('#b-lupa').onclick = () => { window.onkeydown = null; layarLupaPin(); };
   window.onkeydown = (e) => {
     if (S.token) return;
     if (/^\d$/.test(e.key)) tekan(e.key);
     else if (e.key === 'Backspace') tekan('hapus');
+  };
+}
+
+// ---------- lupa PIN ----------
+
+function layarLupaPin(pesan = '', info = '') {
+  setJudul('FinHome'); tampilNav(false);
+  layar.innerHTML = `
+    <h2>Lupa PIN</h2>
+    <p class="redup kecil">PIN hanya tersimpan di HP ini. Untuk membuat PIN baru, minta kode 6 angka lalu masukkan di bawah. HP tetap terdaftar dan tidak perlu disetujui ulang.</p>
+    ${pesan ? `<div class="galat">${esc(pesan)}</div>` : ''}
+    ${info ? `<div class="info">${esc(info)}</div>` : ''}
+    <div class="kartu">
+      <b>1. Minta kode</b>
+      <p class="redup kecil" style="margin-top:6px">Kode dikirim ke <b>${esc(S.perangkat.email)}</b>, berlaku 15 menit.</p>
+      <button class="tombol kedua" id="b-kirim" type="button">Kirim kode ke email</button>
+      <p class="redup kecil" style="margin:10px 0 0">Tidak bisa membuka email? Minta Admin membuat kode lewat <b>FinHome → Kode reset PIN</b> di Spreadsheet, untuk ID <b>${esc(S.perangkat.id)}</b>.</p>
+    </div>
+    <form id="f-reset" class="kartu" autocomplete="off">
+      <b>2. Masukkan kode dan PIN baru</b>
+      <label for="r-kode">Kode reset</label>
+      <input id="r-kode" inputmode="numeric" pattern="\\d{6}" maxlength="6" required autocomplete="one-time-code">
+      <label for="r-pin">PIN baru (6 angka)</label>
+      <input id="r-pin" type="password" inputmode="numeric" pattern="\\d{6}" maxlength="6" required>
+      <label for="r-pin2">Ulangi PIN baru</label>
+      <input id="r-pin2" type="password" inputmode="numeric" pattern="\\d{6}" maxlength="6" required>
+      <button class="tombol" type="submit" style="margin-top:14px">Simpan PIN baru</button>
+    </form>
+    <button class="tombol kedua" id="b-kembali" type="button">Kembali ke PIN</button>`;
+  $('#b-kembali').onclick = () => layarPin();
+  $('#b-kirim').onclick = async (e) => {
+    const b = e.currentTarget; b.disabled = true; b.textContent = 'Mengirim…';
+    try {
+      const r = await panggil('lupaPin', { id: S.perangkat.id, email: S.perangkat.email });
+      if (!r.ok) return layarLupaPin(r.galat || 'Gagal mengirim kode');
+      layarLupaPin('', (r.pesan || 'Kode dikirim.') + ' Periksa juga folder Spam.');
+    } catch (err) {
+      layarLupaPin(err instanceof GalatJaringan ? 'Tidak ada koneksi. Lupa PIN butuh internet.' : String(err.message || err));
+    }
+  };
+  $('#f-reset').onsubmit = async (e) => {
+    e.preventDefault();
+    const kode = $('#r-kode').value.trim(), pin = $('#r-pin').value, pin2 = $('#r-pin2').value;
+    if (!/^\d{6}$/.test(kode)) return layarLupaPin('Kode harus 6 angka');
+    if (!pinValid(pin)) return layarLupaPin('PIN baru harus 6 angka');
+    if (pin !== pin2) return layarLupaPin('PIN baru tidak sama');
+    const b = e.submitter; b.disabled = true; b.textContent = 'Menyimpan…';
+    try {
+      const r = await panggil('resetPin', { id: S.perangkat.id, kode });
+      if (!r.ok) return layarLupaPin(r.galat || 'Kode ditolak');
+      S.perangkat = { ...S.perangkat, kunci: await kunciToken(r.token, pin) };
+      await kv.set('perangkat', S.perangkat);
+      S.token = r.token;
+      S.terakhirAktif = Date.now();
+      toast('PIN baru tersimpan');
+      cekStatusLalu();
+    } catch (err) {
+      layarLupaPin(err instanceof GalatJaringan ? 'Tidak ada koneksi. Coba lagi saat online.' : String(err.message || err));
+    }
   };
 }
 

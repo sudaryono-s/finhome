@@ -13,6 +13,8 @@ function onOpen() {
     .addItem('Tambah / ubah pengguna', 'menuTambahPengguna')
     .addItem('Setujui perangkat', 'menuSetujuiPerangkat')
     .addItem('Nonaktifkan perangkat', 'menuNonaktifkanPerangkat')
+    .addItem('Kode reset PIN (lupa PIN)', 'menuKodeResetPin')
+    .addItem('Uji email', 'ujiEmail')
     .addItem('Hitung ulang saldo', 'hitungUlangSaldo')
     .addItem('Ubah tanggal mulai buku', 'menuUbahMulaiBuku')
     .addSeparator()

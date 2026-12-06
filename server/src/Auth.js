@@ -81,6 +81,106 @@ function daftarPerangkat_(email, namaPerangkat) {
   }
 }
 
+// ---------- Lupa PIN ----------
+// PIN tidak pernah dikirim ke server; yang direset adalah token perangkat. Kode 6 angka
+// (lewat email ke alamat yang terdaftar, atau dibuat Admin dari menu) ditukar dengan token baru,
+// lalu HP mengunci token baru itu dengan PIN baru. Status perangkat tetap aktif.
+
+var KODE_RESET_MENIT = 15;
+var KODE_RESET_MAKS_COBA = 5;
+var KODE_RESET_MAKS_KIRIM_PER_JAM = 3;
+
+/** Bagian murni: periksa kode reset. rec = {hash, sampai, coba} atau null. */
+function periksaKodeReset(rec, hashKode, sekarangMs) {
+  if (!rec) return { ok: false, galat: 'Kode tidak ada atau sudah kedaluwarsa. Minta kode baru.' };
+  if (sekarangMs > rec.sampai) return { ok: false, galat: 'Kode sudah kedaluwarsa. Minta kode baru.' };
+  if (rec.coba >= KODE_RESET_MAKS_COBA) return { ok: false, galat: 'Terlalu banyak percobaan. Minta kode baru.' };
+  if (rec.hash !== hashKode) return { ok: false, galat: 'Kode salah', salah: true };
+  return { ok: true };
+}
+
+function cariPerangkat_(id) {
+  var rows = readRows_('Perangkat');
+  for (var i = 0; i < rows.length; i++) if (rows[i][0] === id) return { baris: i + 2, row: rows[i] };
+  return null;
+}
+
+/** Buat kode reset untuk perangkat aktif, simpan hash-nya 15 menit. Mengembalikan kode (teks). */
+function buatKodeReset_(id) {
+  var kode = String(Math.floor(Math.random() * 1e6) + 1e6).slice(1);
+  var rec = { hash: hashToken_(kode), sampai: Date.now() + KODE_RESET_MENIT * 60000, coba: 0 };
+  CacheService.getScriptCache().put('reset_' + id, JSON.stringify(rec), KODE_RESET_MENIT * 60 + 60);
+  return kode;
+}
+
+/** Aksi tanpa token: kirim kode ke email yang tercatat untuk perangkat ini. */
+function lupaPin_(id, email) {
+  var p = cariPerangkat_(String(id || ''));
+  email = String(email || '').trim().toLowerCase();
+  // Jawaban sama untuk ID/email yang salah, agar tidak bisa dipakai menebak perangkat.
+  var umum = { ok: true, pesan: 'Bila HP ini terdaftar, kode dikirim ke ' + email + '. Berlaku ' + KODE_RESET_MENIT + ' menit.' };
+  if (!p || String(p.row[1]).trim().toLowerCase() !== email || p.row[4] !== 'aktif') return umum;
+  var cache = CacheService.getScriptCache();
+  var kunciJam = 'resetkirim_' + id + '_' + Math.floor(Date.now() / 3600000);
+  var n = Number(cache.get(kunciJam) || 0);
+  if (n >= KODE_RESET_MAKS_KIRIM_PER_JAM) return { ok: false, galat: 'Kode sudah dikirim ' + n + ' kali dalam satu jam. Coba lagi nanti atau minta kode ke Admin.' };
+  cache.put(kunciJam, String(n + 1), 3700);
+  var kode = buatKodeReset_(id);
+  MailApp.sendEmail(email, 'Kode reset PIN FinHome: ' + kode,
+    'Kode reset PIN untuk ' + p.row[2] + ' (' + id + '): ' + kode + '\n\n' +
+    'Berlaku ' + KODE_RESET_MENIT + ' menit. Masukkan di aplikasi FinHome, lalu buat PIN baru.\n' +
+    'Bila Anda tidak meminta kode ini, abaikan email ini.');
+  writeLog_('lupaPin', 'Perangkat', id, '', 'kode dikirim ke email');
+  return umum;
+}
+
+/** Aksi tanpa token: tukar kode dengan token baru. */
+function resetPin_(id, kode) {
+  id = String(id || '');
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var cache = CacheService.getScriptCache();
+    var raw = cache.get('reset_' + id);
+    var rec = raw ? JSON.parse(raw) : null;
+    var cek = periksaKodeReset(rec, hashToken_(String(kode || '').trim()), Date.now());
+    if (!cek.ok) {
+      if (cek.salah) { rec.coba++; cache.put('reset_' + id, JSON.stringify(rec), Math.max(60, Math.ceil((rec.sampai - Date.now()) / 1000) + 60)); }
+      return { ok: false, galat: cek.galat };
+    }
+    var p = cariPerangkat_(id);
+    if (!p || p.row[4] !== 'aktif') return { ok: false, galat: 'Perangkat tidak aktif' };
+    var token = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '');
+    sheet_('Perangkat').getRange(p.baris, 4).setValue(hashToken_(token));
+    cache.remove('reset_' + id);
+    writeLog_('resetPin', 'Perangkat', id, '', 'token diganti');
+    return { ok: true, token: token };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** Cara lain bila email tidak bisa dibuka: Admin membuat kode dan memberikannya langsung (mis. lewat WA). */
+function menuKodeResetPin() {
+  var ui = SpreadsheetApp.getUi();
+  var aktif = readRows_('Perangkat').filter(function (r) { return r[4] === 'aktif'; });
+  if (!aktif.length) { ui.alert('Tidak ada perangkat aktif.'); return; }
+  var daftar = aktif.map(function (r) { return r[0] + ' · ' + r[1] + ' · ' + r[2]; }).join('\n');
+  var j = ui.prompt('Kode reset PIN', 'Perangkat aktif:\n' + daftar + '\n\nKetik ID perangkat yang lupa PIN:', ui.ButtonSet.OK_CANCEL);
+  if (j.getSelectedButton() !== ui.Button.OK) return;
+  var id = j.getResponseText().trim();
+  if (!aktif.some(function (r) { return r[0] === id; })) { ui.alert('ID tidak ditemukan di perangkat aktif.'); return; }
+  var kode = buatKodeReset_(id);
+  writeLog_('kodeResetAdmin', 'Perangkat', id, '', 'kode dibuat Admin');
+  ui.alert('Kode reset untuk ' + id + ':\n\n' + kode + '\n\nBerlaku ' + KODE_RESET_MENIT + ' menit. Di HP: Lupa PIN → "Saya sudah punya kode".');
+}
+
+/** Sekali setelah pembaruan: memicu izin kirim email dan mengirim email uji ke pemilik. */
+function ujiEmail() {
+  MailApp.sendEmail(currentEmail_(), 'FinHome: uji email', 'Email dari FinHome berfungsi. Kode reset PIN akan dikirim dengan cara ini.');
+  SpreadsheetApp.getUi().alert('Email uji dikirim ke ' + currentEmail_() + '. Sisa kuota hari ini: ' + MailApp.getRemainingDailyQuota());
+}
+
 function ubahStatusPerangkat_(id, status) {
   var sh = sheet_('Perangkat');
   var rows = readRows_('Perangkat');
