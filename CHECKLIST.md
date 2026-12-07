@@ -152,6 +152,7 @@ Kode server ada di folder `server/` dan dikirim ke Apps Script dengan `npm run p
 - [x] 3.9 Terbit di https://sudaryono-s.github.io/finhome/ lewat GitHub Actions (6 Des 2026); versi service worker dinaikkan setiap rilis
 - [x] 3.10 Uji di browser (mode tiruan): daftar, PIN salah/benar, Keluar/Masuk/Pindah, tolak pindah ke rekening sama, saldo & Beranda, kunci. Perbaikan: tanggal bawaan = hari ini (tidak sebelum `mulai_buku`), menu bawah tersembunyi saat terkunci, label "terkirim"
 - [x] 3.11 Uji dari HP ke server asli lolos (6 Des 2026): 2 jurnal masuk, saldo cocok; transaksi saat mode pesawat terkirim sendiri setelah online (v0.3.1)
+- [x] 3.12 Layar PIN: tombol Lanjutkan + status; Lupa PIN lewat kode email atau kode dari Admin (menu Kode reset PIN), diuji di HP (7 Des 2026, app 0.4.0 · server 0.3.0)
 
 🛑 **REVIEW 3:** aplikasi terpasang di HP Ayah dan Mama, terdaftar, dan jurnal yang dicatat dalam mode pesawat terkirim otomatis saat online.
 
