@@ -3,7 +3,7 @@
  * berisi JSON { aksi, token, data }. Balasan selalu JSON { ok, ... } atau { ok: false, galat }.
  */
 
-var VERSI_SERVER = '0.3.0';
+var VERSI_SERVER = '0.4.0';
 
 /** Aksi yang boleh dipanggil tanpa token. */
 var AKSI_TANPA_TOKEN = {
@@ -28,7 +28,9 @@ var AKSI = {
   },
   draf: function (d, u) { return daftarDraf_(u); },
   setujui: function (d, u) { return setujuiJurnal_(d.ids || [], u); },
-  saldo: function (d, u) { return saldoEntitas_(d.entitas, u); }
+  saldo: function (d, u) { return saldoEntitas_(d.entitas, u); },
+  riwayat: function (d, u) { return riwayat_(d, u); },
+  mutasi: function (d, u) { return mutasi_(d, u); }
 };
 
 /** Bagian murni: urai badan permintaan. */

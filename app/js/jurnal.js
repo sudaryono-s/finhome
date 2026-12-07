@@ -92,3 +92,42 @@ export function ringkasan(coa, saldo) {
   for (const h of Object.values(hasil)) h.bersih = h.aset - h.kewajiban;
   return hasil;
 }
+
+/**
+ * Laba rugi satu entitas: bulan terpilih dan sejak 1 Januari tahun itu (YTD).
+ * saldoRows: [periode, akun, debit, kredit, saldo_akhir]; debit/kredit = gerak bulan itu.
+ * Pendapatan = akun nominal bersaldo normal Kredit; biaya = akun nominal bersaldo normal Debit.
+ */
+export function labaRugi(coa, saldoRows, entitas, bulan) {
+  const info = Object.fromEntries(coa.map((a) => [a.kode, a]));
+  const tahun = bulan.slice(0, 4);
+  const per = {};
+  for (const [p, akun, d, k] of saldoRows) {
+    if (!String(akun).startsWith(entitas + '-') || kelompok(akun) < '4') continue;
+    if (String(p).slice(0, 4) !== tahun || p > bulan) continue;
+    const a = info[akun] || { kode: akun, nama: akun, normal: 'Debit' };
+    const n = (Number(d) - Number(k)) * (a.normal === 'Kredit' ? -1 : 1);
+    const x = (per[akun] ||= { kode: akun, nama: a.nama, pendapatan: a.normal === 'Kredit', bulan: 0, ytd: 0 });
+    x.ytd += n;
+    if (p === bulan) x.bulan += n;
+  }
+  const xs = Object.values(per).filter((x) => x.bulan || x.ytd).sort((a, b) => a.kode.localeCompare(b.kode));
+  const jumlah = (arr, f) => arr.reduce((s, x) => s + x[f], 0);
+  const pendapatan = xs.filter((x) => x.pendapatan), biaya = xs.filter((x) => !x.pendapatan);
+  return {
+    pendapatan, biaya,
+    bulan: { pendapatan: jumlah(pendapatan, 'bulan'), biaya: jumlah(biaya, 'bulan'), laba: jumlah(pendapatan, 'bulan') - jumlah(biaya, 'bulan') },
+    ytd: { pendapatan: jumlah(pendapatan, 'ytd'), biaya: jumlah(biaya, 'ytd'), laba: jumlah(pendapatan, 'ytd') - jumlah(biaya, 'ytd') },
+  };
+}
+
+/** Kategori yang paling sering dipakai untuk jenis ini (dari riwayat di HP), maksimal n. */
+export function favoritKategori(jurnals, jenis, n = 6) {
+  const hitung = {};
+  for (const j of jurnals) {
+    if (!j || j.jenis !== jenis || !j.baris?.length) continue;
+    const akun = jenis === 'masuk' ? j.baris[1]?.akun : j.baris[0]?.akun;
+    if (akun) hitung[akun] = (hitung[akun] || 0) + 1;
+  }
+  return Object.entries(hitung).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, n).map(([k]) => k);
+}

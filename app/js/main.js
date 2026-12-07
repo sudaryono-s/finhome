@@ -1,7 +1,7 @@
 // FinHome PWA: alur layar dan status aplikasi.
 import { VERSI_APP, KUNCI_MENIT, TAMPIL_DETIK, MODE_TIRUAN } from './config.js';
 import { rupiah, ringkas, bacaNominal, hariIni, tanggalPendek } from './format.js';
-import { NAMA_ENTITAS, isRekening, kategoriUntuk, buatJurnal, saldoTerakhir, ringkasan } from './jurnal.js';
+import { NAMA_ENTITAS, isRekening, kategoriUntuk, buatJurnal, saldoTerakhir, ringkasan, labaRugi, favoritKategori } from './jurnal.js';
 import { kv, antrean, terkirim, hapusSemua } from './db.js';
 import { pinValid, kunciToken, bukaToken } from './kunci.js';
 import { panggil, GalatJaringan } from './api.js';
@@ -323,11 +323,64 @@ async function layarBeranda() {
 
 // ---------- Keluarga: catat + riwayat ----------
 
+const SUB_KELUARGA = [['catat', 'Catat'], ['kas', 'Kas'], ['riwayat', 'Riwayat'], ['laporan', 'Laporan']];
+const NAMA_BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+const namaBulan = (b) => NAMA_BULAN[Number(b.slice(5, 7)) - 1] + ' ' + b.slice(0, 4);
+const geserBulan = (b, n) => {
+  const d = new Date(Date.UTC(Number(b.slice(0, 4)), Number(b.slice(5, 7)) - 1 + n, 1));
+  return d.toISOString().slice(0, 7);
+};
+const bulanMulai = () => (S.data?.setting?.mulai_buku || '2026-12-01').slice(0, 7);
+const bulanIni = () => [hariIni().slice(0, 7), bulanMulai()].sort()[1];
+
+function segmenKeluarga() {
+  return `<div class="segmen empat" id="subk">
+    ${SUB_KELUARGA.map(([k, t]) => `<button type="button" data-k="${k}" class="${S.subK === k ? 'aktif' : ''}">${t}</button>`).join('')}
+  </div>`;
+}
+
+function pasangSegmenKeluarga() {
+  $('#subk').onclick = (e) => {
+    const k = e.target.closest('button')?.dataset.k;
+    if (k && k !== S.subK) { S.subK = k; layarKeluarga(); }
+  };
+}
+
+function navBulan(id) {
+  const b = S.bulan;
+  return `<div class="nav-bulan" id="${id}">
+    <button type="button" data-g="-1" ${b <= bulanMulai() ? 'disabled' : ''} aria-label="Bulan sebelumnya">‹</button>
+    <b>${namaBulan(b)}</b>
+    <button type="button" data-g="1" ${b >= hariIni().slice(0, 7) ? 'disabled' : ''} aria-label="Bulan berikutnya">›</button>
+  </div>`;
+}
+
+function pasangNavBulan(id, lalu) {
+  $('#' + id).onclick = (e) => {
+    const g = Number(e.target.closest('button')?.dataset.g);
+    if (!g) return;
+    S.bulan = geserBulan(S.bulan, g);
+    lalu();
+  };
+}
+
 async function layarKeluarga(pesan = '') {
   setJudul('Keluarga');
+  S.subK ||= 'catat';
+  S.bulan ||= bulanIni();
+  if (S.subK === 'kas') return layarKas();
+  if (S.subK === 'riwayat') return layarRiwayat();
+  if (S.subK === 'laporan') return layarLaporan();
+  return layarCatat(pesan);
+}
+
+async function layarCatat(pesan = '') {
   const ent = '10';
   const c = S.catat;
   const { coa, saldo } = await hitung();
+  const lokal = [...await antrean.semua(), ...await terkirim.semua()].map((x) => x.jurnal).filter((j) => j?.entitas === ent);
+  const namaKat = Object.fromEntries(coa.map((a) => [a.kode, a.nama]));
+  const fav = c.jenis === 'pindah' ? [] : favoritKategori(lokal, c.jenis).filter((k) => namaKat[k]);
   const rek = (S.data?.rekening || []).filter((r) => String(r.akun).startsWith(ent + '-'));
   const kat = kategoriUntuk(coa, ent, c.jenis === 'masuk' ? 'masuk' : 'keluar');
   const grup = {};
@@ -337,7 +390,8 @@ async function layarKeluarga(pesan = '') {
   const bolehTulis = (S.data?.user?.peran !== 'Lihat') && (S.data?.user?.entitas || []).includes(ent);
 
   layar.innerHTML = `
-    <div class="segmen" id="jenis">
+    ${segmenKeluarga()}
+    <div class="segmen" id="jenis" style="margin-top:10px">
       ${['keluar', 'masuk', 'pindah'].map((j) => `<button type="button" data-j="${j}" class="${c.jenis === j ? 'aktif' : ''}">${{ keluar: 'Keluar', masuk: 'Masuk', pindah: 'Pindah' }[j]}</button>`).join('')}
     </div>
     ${pesan ? `<div class="galat">${pesan}</div>` : ''}
@@ -352,6 +406,7 @@ async function layarKeluarga(pesan = '') {
       ${c.jenis === 'pindah' ? `
         <label for="c-tujuan">Ke rekening</label><select id="c-tujuan" required><option value="">Pilih…</option>${opsiRek(c.rekening_tujuan)}</select>` : `
         <label for="c-kat">Kategori</label>
+        ${fav.length ? `<div class="chip-baris" id="fav">${fav.map((k) => `<button type="button" class="chip ${k === c.kategori ? 'aktif' : ''}" data-kat="${esc(k)}">${esc(namaKat[k])}</button>`).join('')}</div>` : ''}
         <select id="c-kat" required><option value="">Pilih…</option>
           ${Object.entries(grup).map(([g, xs]) => `<optgroup label="${esc(g)}">${xs.map((a) => `<option value="${esc(a.kode)}" ${a.kode === c.kategori ? 'selected' : ''}>${esc(a.nama)} · ${esc(a.kode)}</option>`).join('')}</optgroup>`).join('')}
         </select>`}
@@ -366,7 +421,7 @@ async function layarKeluarga(pesan = '') {
       </div>
       <div style="margin-top:14px"><button class="tombol" type="submit" ${bolehTulis ? '' : 'disabled'}>Simpan</button></div>
     </form>
-    <h3>Transaksi terakhir</h3>
+    <h3>Dikirim dari HP ini</h3>
     <div class="kartu daftar-tx" id="riwayat"><p class="redup kecil">Memuat…</p></div>`;
 
   const simpanForm = () => {
@@ -377,11 +432,21 @@ async function layarKeluarga(pesan = '') {
     c.keterangan = $('#c-ket').value;
     c.tag_jenis = $('#c-tagj').value; c.tag_nilai = $('#c-tagn').value.trim();
   };
+  pasangSegmenKeluarga();
   $('#jenis').onclick = (e) => {
     const j = e.target.closest('button')?.dataset.j;
     if (!j) return;
     simpanForm(); c.jenis = j; c.kategori = ''; layarKeluarga();
   };
+  if ($('#fav')) $('#fav').onclick = (e) => {
+    const k = e.target.closest('button')?.dataset.kat;
+    if (!k) return;
+    $('#c-kat').value = k;
+    document.querySelectorAll('#fav .chip').forEach((b) => b.classList.toggle('aktif', b.dataset.kat === k));
+  };
+  $('#c-kat') && ($('#c-kat').onchange = (e) => {
+    document.querySelectorAll('#fav .chip').forEach((b) => b.classList.toggle('aktif', b.dataset.kat === e.target.value));
+  });
   $('#c-nominal').oninput = (e) => {
     const n = bacaNominal(e.target.value);
     e.target.value = n ? n.toLocaleString('id-ID') : '';
@@ -432,6 +497,194 @@ async function tampilRiwayat(ent, coa) {
     perbaruiStatusSinkron();
     tampilRiwayat(ent, coa);
   };
+}
+
+// ---------- Keluarga: Kas ----------
+
+const galatTeks = (g) => [].concat(g || 'Gagal').join('; ');
+const offlineKartu = (apa) => `<div class="info">${apa} butuh internet. Data akan muncul saat HP online.</div>`;
+
+async function layarKas() {
+  const ent = '10';
+  const { coa, saldo } = await hitung();
+  const rek = (S.data?.rekening || []).filter((r) => String(r.akun).startsWith(ent + '-'));
+  const transit = coa.filter((a) => a.kode.startsWith(ent + '-') && /-1190$/.test(a.kode) && saldo[a.kode]);
+  const daftar = [...rek.map((r) => ({ akun: r.akun, label: r.label })), ...transit.map((a) => ({ akun: a.kode, label: a.nama }))];
+  const total = daftar.reduce((s, r) => s + (saldo[r.akun] || 0), 0);
+  layar.innerHTML = `
+    ${segmenKeluarga()}
+    <div class="kartu utama" style="margin-top:12px">
+      <div class="redup kecil">Total kas & bank Keluarga</div>
+      <div class="angka">${rupiah(total)}</div>
+    </div>
+    <div class="kartu daftar-tx" id="daftar-kas">
+      ${daftar.map((r) => `<div class="tx ketuk" data-akun="${esc(r.akun)}">
+        <div><div class="ket">${esc(r.label)}</div><div class="sub">${esc(r.akun)}</div></div>
+        <div class="nilai ${(saldo[r.akun] || 0) < 0 ? 'min' : ''}">${rupiah(saldo[r.akun] || 0)} ›</div>
+      </div>`).join('') || '<p class="redup kecil">Belum ada rekening.</p>'}
+    </div>
+    <p class="redup kecil">Ketuk rekening untuk melihat mutasinya. Saldo termasuk transaksi yang belum terkirim.</p>`;
+  pasangSegmenKeluarga();
+  $('#daftar-kas').onclick = (e) => {
+    const a = e.target.closest('[data-akun]')?.dataset.akun;
+    if (a) layarMutasi(a, daftar.find((r) => r.akun === a)?.label || a);
+  };
+}
+
+async function layarMutasi(akun, label) {
+  layar.innerHTML = `
+    <button class="tautan" id="b-kembali" type="button" style="margin:0 0 8px;padding-left:0">‹ Kembali ke Kas</button>
+    <h2>${esc(label)}</h2>
+    ${navBulan('nb-mutasi')}
+    <div id="isi-mutasi"><p class="redup kecil">Memuat…</p></div>`;
+  $('#b-kembali').onclick = () => layarKas();
+  pasangNavBulan('nb-mutasi', () => layarMutasi(akun, label));
+  const el = $('#isi-mutasi');
+  try {
+    const r = await panggil('mutasi', { akun, bulan: S.bulan }, S.token);
+    if (!r.ok) { el.innerHTML = `<div class="galat">${esc(galatTeks(r.galat))}</div>`; return; }
+    const tanda = (b) => (b.debit - b.kredit) * (S.data?.coa?.find((a) => a.kode === akun)?.normal === 'Kredit' ? -1 : 1);
+    el.innerHTML = `
+      <div class="kartu">
+        <div class="baris"><span class="redup">Saldo awal ${namaBulan(S.bulan)}</span><span class="nilai">${rupiah(r.awal)}</span></div>
+      </div>
+      <div class="kartu daftar-tx">
+        ${r.baris.map((b) => `<div class="tx">
+          <div><div class="ket">${esc(b.keterangan || b.id)}${b.status === 'batal' ? '<span class="lencana ditolak">batal</span>' : ''}</div>
+            <div class="sub">${tanggalPendek(b.tanggal)} · ${esc(b.id)} · saldo ${rupiah(b.saldo)}</div></div>
+          <div class="nilai ${tanda(b) < 0 ? 'min' : ''}">${tanda(b) < 0 ? '−' : '+'}${rupiah(Math.abs(tanda(b)))}</div>
+        </div>`).join('') || '<p class="redup kecil">Tidak ada mutasi bulan ini.</p>'}
+      </div>
+      <div class="kartu">
+        <div class="baris"><span class="redup">Saldo akhir</span><span class="nilai ${r.akhir < 0 ? 'min' : ''}">${rupiah(r.akhir)}</span></div>
+      </div>`;
+  } catch (err) {
+    if (!(err instanceof GalatJaringan)) throw err;
+    el.innerHTML = offlineKartu('Mutasi');
+  }
+}
+
+// ---------- Keluarga: Riwayat ----------
+
+async function layarRiwayat() {
+  const ent = '10';
+  layar.innerHTML = `
+    ${segmenKeluarga()}
+    <div style="margin-top:12px">${navBulan('nb-riwayat')}</div>
+    <form id="f-cari" class="cari" autocomplete="off">
+      <input id="q" type="search" placeholder="Cari keterangan, kategori, nomor…" value="${esc(S.cari || '')}">
+      <button class="tombol" type="submit">Cari</button>
+    </form>
+    <div id="isi-riwayat"><p class="redup kecil">Memuat…</p></div>`;
+  pasangSegmenKeluarga();
+  pasangNavBulan('nb-riwayat', layarRiwayat);
+  $('#f-cari').onsubmit = (e) => { e.preventDefault(); S.cari = $('#q').value.trim(); layarRiwayat(); };
+  const el = $('#isi-riwayat');
+  const nama = Object.fromEntries((S.data?.coa || []).map((a) => [a.kode, a.nama]));
+  try {
+    // Bila mencari, cari di semua bulan; bila tidak, tampilkan bulan terpilih.
+    const r = await panggil('riwayat', { entitas: ent, bulan: S.cari ? '' : S.bulan, cari: S.cari || '' }, S.token);
+    if (!r.ok) { el.innerHTML = `<div class="galat">${esc(galatTeks(r.galat))}</div>`; return; }
+    S.riwayat = r.jurnal;
+    const nilaiJurnal = (j) => j.baris.reduce((s, b) => s + b.debit, 0);
+    el.innerHTML = `
+      ${S.cari ? `<p class="redup kecil">${r.jurnal.length} hasil untuk “${esc(S.cari)}” di semua bulan. <button type="button" class="tautan" id="b-hapuscari" style="display:inline;margin:0;padding:0">Hapus pencarian</button></p>` : ''}
+      <div class="kartu daftar-tx" id="daftar-riwayat">
+        ${r.jurnal.map((j) => {
+          const lawan = j.jenis === 'masuk' ? j.baris[1]?.akun : j.baris[0]?.akun;
+          const lenc = j.status === 'batal' ? '<span class="lencana ditolak">batal</span>'
+            : j.status === 'draf' ? '<span class="lencana antre">draf</span>'
+              : j.jenis === 'pembalik' ? '<span class="lencana">pembalik</span>' : '';
+          return `<div class="tx ketuk" data-id="${esc(j.id)}">
+            <div><div class="ket">${esc(j.keterangan || nama[lawan] || lawan)}${lenc}</div>
+              <div class="sub">${tanggalPendek(j.tanggal)} · ${esc(nama[lawan] || lawan || '')} · ${esc(j.id)}</div></div>
+            <div class="nilai ${j.jenis === 'keluar' ? 'min' : ''}">${j.jenis === 'keluar' ? '−' : j.jenis === 'masuk' ? '+' : ''}${rupiah(nilaiJurnal(j))}</div>
+          </div>`;
+        }).join('') || `<p class="redup kecil">${S.cari ? 'Tidak ditemukan.' : 'Belum ada transaksi bulan ini.'}</p>`}
+      </div>`;
+    if ($('#b-hapuscari')) $('#b-hapuscari').onclick = () => { S.cari = ''; layarRiwayat(); };
+    $('#daftar-riwayat').onclick = (e) => {
+      const id = e.target.closest('[data-id]')?.dataset.id;
+      const j = id && S.riwayat.find((x) => x.id === id);
+      if (j) layarDetailJurnal(j);
+    };
+  } catch (err) {
+    if (!(err instanceof GalatJaringan)) throw err;
+    el.innerHTML = offlineKartu('Riwayat');
+  }
+}
+
+function layarDetailJurnal(j, pesan = '') {
+  const nama = Object.fromEntries((S.data?.coa || []).map((a) => [a.kode, a.nama]));
+  const u = S.data?.user || {};
+  const bolehBatal = j.status === 'posting' && j.jenis !== 'pembalik' && u.peran !== 'Lihat' && (u.entitas || []).includes(j.entitas);
+  const tag = j.baris.find((b) => b.tag_nilai);
+  layar.innerHTML = `
+    <button class="tautan" id="b-kembali" type="button" style="margin:0 0 8px;padding-left:0">‹ Kembali ke Riwayat</button>
+    <h2>${esc(j.keterangan || j.id)}</h2>
+    ${pesan ? `<div class="galat">${esc(pesan)}</div>` : ''}
+    <div class="kartu">
+      <div class="baris"><span class="redup">Nomor</span><span class="nilai">${esc(j.id)}</span></div>
+      <div class="baris"><span class="redup">Tanggal</span><span class="nilai">${tanggalPendek(j.tanggal)}</span></div>
+      <div class="baris"><span class="redup">Status</span><span class="nilai">${esc(j.status)}${j.jenis === 'pembalik' ? ' · pembalik ' + esc(j.id_pembalik) : ''}</span></div>
+      <div class="baris"><span class="redup">Dicatat oleh</span><span class="nilai">${esc(j.dibuat_oleh)}</span></div>
+      ${tag ? `<div class="baris"><span class="redup">Tanda</span><span class="nilai">${esc(tag.tag_jenis)} · ${esc(tag.tag_nilai)}</span></div>` : ''}
+    </div>
+    <h3>Jurnal</h3>
+    <div class="kartu">
+      <div class="baris redup kecil"><span>Akun</span><span>Debit / Kredit</span></div>
+      ${j.baris.map((b) => `<div class="baris">
+        <span>${esc(nama[b.akun] || b.akun)}<br><span class="redup kecil">${esc(b.akun)}</span></span>
+        <span class="nilai">${b.debit ? rupiah(b.debit) + ' D' : rupiah(b.kredit) + ' K'}</span>
+      </div>`).join('')}
+    </div>
+    ${bolehBatal ? '<button class="tombol bahaya" id="b-batal" type="button">Batalkan transaksi ini</button><p class="redup kecil" style="margin-top:8px">Pembatalan membuat jurnal pembalik bertanggal hari ini; jurnal asli tetap tersimpan dengan status batal.</p>' : ''}`;
+  $('#b-kembali').onclick = () => layarRiwayat();
+  if (!bolehBatal) return;
+  $('#b-batal').onclick = async (e) => {
+    if (!confirm(`Batalkan ${j.id} (${j.keterangan || ''})? Saldo akan dikembalikan.`)) return;
+    const b = e.currentTarget; b.disabled = true; b.textContent = 'Membatalkan…';
+    const tanggal = [hariIni(), j.tanggal].sort()[1];
+    try {
+      const r = await panggil('batalJurnal', { id: j.id, tanggal, client_id: crypto.randomUUID() }, S.token);
+      if (!r.ok) return layarDetailJurnal(j, galatTeks(r.galat));
+      try { await muatData(); } catch { /* saldo diperbarui saat sinkron berikutnya */ }
+      toast(`${j.id} dibatalkan`);
+      layarRiwayat();
+    } catch (err) {
+      if (!(err instanceof GalatJaringan)) throw err;
+      layarDetailJurnal(j, 'Tidak ada koneksi. Pembatalan butuh internet.');
+    }
+  };
+}
+
+// ---------- Keluarga: Laporan ----------
+
+function layarLaporan() {
+  const ent = '10';
+  const L = labaRugi(S.data?.coa || [], S.data?.saldo || [], ent, S.bulan);
+  const blok = (judul, xs, f) => `
+    <h3>${judul}</h3>
+    <div class="kartu">${xs.filter((x) => x[f]).map((x) => `<div class="baris"><span>${esc(x.nama)}</span><span class="nilai">${rupiah(x[f])}</span></div>`).join('') || '<p class="redup kecil" style="margin:0">Tidak ada.</p>'}</div>`;
+  layar.innerHTML = `
+    ${segmenKeluarga()}
+    <div style="margin-top:12px">${navBulan('nb-laporan')}</div>
+    <div class="kartu utama">
+      <div class="redup kecil">Surplus / defisit ${namaBulan(S.bulan)}</div>
+      <div class="angka">${L.bulan.laba < 0 ? '−' : ''}${rupiah(Math.abs(L.bulan.laba))}</div>
+      <div class="redup kecil" style="margin-top:6px">Pemasukan ${rupiah(L.bulan.pendapatan)} · Pengeluaran ${rupiah(L.bulan.biaya)}</div>
+    </div>
+    ${blok('Pemasukan', L.pendapatan, 'bulan')}
+    ${blok('Pengeluaran', L.biaya.slice().sort((a, b) => b.bulan - a.bulan), 'bulan')}
+    <h3>Sejak ${tanggalPendek([S.bulan.slice(0, 4) + '-01-01', S.data?.setting?.mulai_buku || ''].sort()[1])}</h3>
+    <div class="kartu">
+      <div class="baris"><span class="redup">Pemasukan</span><span class="nilai">${rupiah(L.ytd.pendapatan)}</span></div>
+      <div class="baris"><span class="redup">Pengeluaran</span><span class="nilai">${rupiah(L.ytd.biaya)}</span></div>
+      <div class="baris"><b>Surplus / defisit</b><span class="nilai ${L.ytd.laba < 0 ? 'min' : ''}">${L.ytd.laba < 0 ? '−' : ''}${rupiah(Math.abs(L.ytd.laba))}</span></div>
+    </div>
+    <p class="redup kecil">Dari data server terakhir (${S.data?.dimuat ? esc(new Date(S.data.dimuat).toLocaleString('id-ID')) : '-'}); transaksi yang belum terkirim belum dihitung.</p>`;
+  pasangSegmenKeluarga();
+  pasangNavBulan('nb-laporan', layarLaporan);
 }
 
 // ---------- Bisnis & Setting ----------

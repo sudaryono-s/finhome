@@ -77,26 +77,60 @@ async function tiruan(aksi, data, token) {
     const periode = ['2026-12', ...Array.from({ length: 12 }, (_, i) => '2027-' + String(i + 1).padStart(2, '0'))].map((p) => ({ periode: p, status: 'buka' }));
     return { ok: true, versi: 'tiruan', user, coa, rekening, setting: { mulai_buku: MULAI_TIRUAN }, periode, saldo: T.saldo };
   }
-  if (aksi === 'postJurnal') {
-    const j = data.jurnal;
+  const coa = await muatCoaTiruan();
+  const normal = Object.fromEntries(coa.map((a) => [a.kode, a.normal]));
+  const tanda = (akun) => (normal[akun] === 'Kredit' ? -1 : 1);
+  const posting = (j) => {
     const ada = T.jurnal.find((x) => x.client_id === j.client_id);
     if (ada) return { ok: true, ulang: true, jurnal: [{ id: ada.id, status: 'posting' }] };
     const d = j.baris.reduce((s, b) => s + b.debit, 0), k = j.baris.reduce((s, b) => s + b.kredit, 0);
     if (d !== k) return { ok: false, galat: ['Tidak seimbang: debit ' + d + ' ≠ kredit ' + k] };
     if (j.tanggal < MULAI_TIRUAN) return { ok: false, galat: ['Tanggal sebelum mulai buku ' + MULAI_TIRUAN] };
     const id = 'J-' + j.tanggal.replace(/-/g, '') + '-' + String(++T.urut).padStart(4, '0');
-    T.jurnal.push({ ...j, id });
-    const coa = await muatCoaTiruan();
-    const normal = Object.fromEntries(coa.map((a) => [a.kode, a.normal]));
+    T.jurnal.push({ ...j, id, status: 'posting', dibuat_oleh: user.email });
     const p = j.tanggal.slice(0, 7);
     for (const b of j.baris) {
       let r = T.saldo.find((x) => x[0] === p && x[1] === b.akun);
       if (!r) { r = [p, b.akun, 0, 0, 0]; T.saldo.push(r); }
       r[2] += b.debit; r[3] += b.kredit;
-      r[4] += (b.debit - b.kredit) * (normal[b.akun] === 'Kredit' ? -1 : 1);
+      r[4] += (b.debit - b.kredit) * tanda(b.akun);
     }
     simpanT();
     return { ok: true, jurnal: [{ id, status: 'posting', client_id: j.client_id }] };
+  };
+  if (aksi === 'postJurnal') return posting(data.jurnal);
+  if (aksi === 'batalJurnal') {
+    const a = T.jurnal.find((x) => x.id === data.id);
+    if (!a || a.status !== 'posting') return { ok: false, galat: ['Hanya jurnal berstatus posting yang bisa dibatalkan'] };
+    const r = posting({
+      client_id: data.client_id, tanggal: data.tanggal, entitas: a.entitas, jenis: 'pembalik', keterangan: 'Batal ' + a.id, id_pembalik: a.id,
+      baris: a.baris.map((b) => ({ ...b, debit: b.kredit, kredit: b.debit })),
+    });
+    if (r.ok) { a.status = 'batal'; simpanT(); }
+    return r;
+  }
+  if (aksi === 'riwayat') {
+    const nama = Object.fromEntries(coa.map((a) => [a.kode, a.nama]));
+    const q = String(data.cari || '').toLowerCase();
+    const xs = T.jurnal
+      .filter((j) => j.entitas === data.entitas && (!data.bulan || j.tanggal.slice(0, 7) === data.bulan))
+      .filter((j) => !q || [j.id, j.keterangan, ...j.baris.map((b) => b.akun + ' ' + nama[b.akun] + ' ' + (b.tag_nilai || ''))].join(' ').toLowerCase().includes(q))
+      .map((j) => ({ status: 'posting', dibuat_oleh: user.email, id_pembalik: '', ...j }))
+      .sort((a, b) => b.tanggal.localeCompare(a.tanggal) || b.id.localeCompare(a.id));
+    return { ok: true, jurnal: xs };
+  }
+  if (aksi === 'mutasi') {
+    let saldo = 0;
+    const baris = [];
+    for (const j of [...T.jurnal].sort((a, b) => a.tanggal.localeCompare(b.tanggal) || a.id.localeCompare(b.id))) {
+      for (const b of j.baris) {
+        if (b.akun !== data.akun || j.tanggal.slice(0, 7) > data.bulan) continue;
+        saldo += (b.debit - b.kredit) * tanda(b.akun);
+        if (j.tanggal.slice(0, 7) === data.bulan) baris.push({ id: j.id, tanggal: j.tanggal, keterangan: j.keterangan, status: j.status || 'posting', debit: b.debit, kredit: b.kredit, saldo });
+      }
+    }
+    const awal = baris.length ? baris[0].saldo - (baris[0].debit - baris[0].kredit) * tanda(data.akun) : saldo;
+    return { ok: true, akun: data.akun, bulan: data.bulan, awal, akhir: saldo, baris };
   }
   return { ok: false, galat: 'Aksi tiruan belum ada: ' + aksi };
 }

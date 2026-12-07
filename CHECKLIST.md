@@ -158,7 +158,7 @@ Kode server ada di folder `server/` dan dikirim ke Apps Script dengan `npm run p
 
 ## Fase 4 — Modul Keluarga, MVP (20–29 Des)
 
-- [ ] 4.1 **Catat:** Masuk, Keluar atau Pindah, lalu kategori, nominal, rekening, tanggal dan catatan. Bisa diberi tag rumah 1–5 atau trip dinas. Ada kategori favorit.
+- [~] 4.1 **Catat:** (sudah: Masuk/Keluar/Pindah, tanda, kategori favorit; belum: pilihan rumah 1–5 dan trip dari daftar) Masuk, Keluar atau Pindah, lalu kategori, nominal, rekening, tanggal dan catatan. Bisa diberi tag rumah 1–5 atau trip dinas. Ada kategori favorit.
 - [ ] 4.2 **Pindah rekening:** antar bank dan isi ulang Tapcash, OVO, GoPay. Transfer beda hari lewat 10-1190.
 - [ ] 4.3 **Dinas:**
   - Kode trip, panjar (10-2230), dan biaya 61xx.
@@ -169,9 +169,9 @@ Kode server ada di folder `server/` dan dikirim ke Apps Script dengan `npm run p
   - Kartu utang Mbak Wien (10-2410) dan Hasna (10-2420), dengan jadwal angsuran.
   - Tambahan di atas pokok dicatat ke 10-5950.
 - [ ] 4.5 **Investasi:** emas (10-1310, gram), reksa dana (10-1321, unit), saham (10-1322, lot), saldo RDN (10-1323)
-- [ ] 4.6 **Kas:** saldo per rekening dan mutasinya
-- [ ] 4.7 **Riwayat:** cari transaksi, lihat jurnal, Batalkan
-- [ ] 4.8 **Laba rugi ringkas** Keluarga per bulan
+- [x] 4.6 **Kas:** saldo per rekening dan mutasinya per bulan (app 0.5.0)
+- [x] 4.7 **Riwayat:** per bulan, cari di semua bulan, lihat jurnal, Batalkan (app 0.5.0)
+- [x] 4.8 **Laba rugi ringkas** Keluarga per bulan + sejak awal tahun (app 0.5.0)
 - [ ] 4.9 Semua contoh jurnal di dokumen rencana menjadi kasus uji di `Test.gs`
 
 🛑 **REVIEW 4:** satu minggu data uji (sekitar 30 transaksi) cocok dengan hitungan manual.

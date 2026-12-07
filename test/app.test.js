@@ -78,3 +78,35 @@ test('saldo terakhir + antrean di HP, dan ringkasan kas / kekayaan bersih', asyn
   assert.equal(R['10'].kewajiban, 3000000);
   assert.equal(R['10'].bersih, 7500000);
 });
+
+test('laba rugi: bulan dan YTD, pendapatan vs biaya, tahun lain diabaikan', async () => {
+  const { labaRugi } = await imp('jurnal.js');
+  const coa = [
+    { kode: '10-4110', nama: 'Gaji Ayah', normal: 'Kredit' },
+    { kode: '10-5120', nama: 'Makan', normal: 'Debit' },
+    { kode: '10-1120', nama: 'Bank', normal: 'Debit' },
+  ];
+  const saldo = [
+    ['2026-12', '10-5120', 132000, 0, 132000],
+    ['2027-01', '10-4110', 0, 9000000, 9000000],
+    ['2027-01', '10-5120', 500000, 0, 500000],
+    ['2027-02', '10-5120', 300000, 0, 800000],
+    ['2027-02', '10-1120', 0, 300000, 8200000],
+    ['2027-02', '30-5110', 100, 0, 100],
+  ];
+  const r = labaRugi(coa, saldo, '10', '2027-02');
+  assert.deepEqual(r.bulan, { pendapatan: 0, biaya: 300000, laba: -300000 });
+  assert.deepEqual(r.ytd, { pendapatan: 9000000, biaya: 800000, laba: 8200000 });
+  assert.deepEqual(r.pendapatan.map((x) => x.kode), ['10-4110']);
+  assert.equal(labaRugi(coa, saldo, '10', '2026-12').ytd.biaya, 132000);
+});
+
+test('favorit kategori: urut paling sering, per jenis', async () => {
+  const { favoritKategori } = await imp('jurnal.js');
+  const k = (akun) => ({ jenis: 'keluar', baris: [{ akun }, { akun: '10-1120' }] });
+  const m = (akun) => ({ jenis: 'masuk', baris: [{ akun: '10-1120' }, { akun }] });
+  const xs = [k('10-5120'), k('10-5230'), k('10-5120'), m('10-4110'), k('10-5310')];
+  assert.deepEqual(favoritKategori(xs, 'keluar', 2), ['10-5120', '10-5230']);
+  assert.deepEqual(favoritKategori(xs, 'masuk'), ['10-4110']);
+  assert.deepEqual(favoritKategori([], 'keluar'), []);
+});
