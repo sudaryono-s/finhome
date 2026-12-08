@@ -6,10 +6,10 @@ const S = loadServer();
 const clone = (o) => JSON.parse(JSON.stringify(o));
 
 test('seed COA lengkap dan lulus validasi', () => {
-  assert.equal(S.COA_SEED.accounts.length, 284);
+  assert.equal(S.COA_SEED.accounts.length, 286);
   const per = {};
   for (const a of S.COA_SEED.accounts) per[a.code.slice(0, 2)] = (per[a.code.slice(0, 2)] || 0) + 1;
-  assert.deepEqual(per, { 10: 162, 20: 67, 30: 55 });
+  assert.deepEqual(per, { 10: 164, 20: 67, 30: 55 });
   assert.deepEqual(clone(S.validateCoa(S.COA_SEED)), []);
 });
 
@@ -49,11 +49,11 @@ test('baris COA mengikuti urutan kolom SCHEMA', () => {
 test('upsert: impor ulang tidak menggandakan, akun tambahan pemilik tetap ada', () => {
   const seedRows = S.coaRows(S.COA_SEED, 'T1');
   const pertama = S.upsertRows([], seedRows, 0, 'timpa');
-  assert.equal(pertama.rows.length, 284);
+  assert.equal(pertama.rows.length, 286);
   const lama = pertama.rows.concat([['10-1153', 'Akun tambahan', 'Keluarga']]);
   const kedua = S.upsertRows(lama, S.coaRows(S.COA_SEED, 'T2'), 0, 'timpa');
-  assert.equal(kedua.rows.length, 285);
-  assert.deepEqual(clone(kedua.stat), { ditambah: 0, diperbarui: 284, tetap: 0 });
+  assert.equal(kedua.rows.length, 287);
+  assert.deepEqual(clone(kedua.stat), { ditambah: 0, diperbarui: 286, tetap: 0 });
   assert.equal(kedua.rows[0][9], 'T2');
 });
 

@@ -54,7 +54,7 @@ Pencatatan dimulai 1 Des 2026 (setting `mulai_buku`, bisa diubah lewat menu FinH
 | K3 | Pengguna dan peran | Ayah = Admin, Mama = Pengelola, karyawan laundry = Operator (hanya Laundry, disetujui tiap minggu) | 9 Des | ✅ disetujui 6 Des |
 | K4 | Akun Google pemilik data | Akun Google Ayah (Drive, Sheets, Apps Script, GitHub); folder Drive FinHome sudah dibuat pemilik | 9 Des | ✅ 6 Des |
 | K5 | COA final | 156 akun "Usulan baru" menjadi Aktif atau Hapus; nama Rumah 1–5 diisi | 13 Des | ⏳ |
-| K6 | Utang Hasna | Konfirmasi bahwa Anda yang berutang (asumsi saat ini) | 13 Des | ⏳ |
+| K6 | Arah pinjaman pribadi | Kita berutang ke Sriyatun (10-2410); Hasna (10-1211) dan Musriwien/Mbak Wien (10-1212) berutang ke kita | 13 Des | ✅ 8 Des |
 | K7 | Laundry | Ada paket member atau tidak; nama rekening bank laundry; daftar layanan dan harga | 13 Des | ⏳ |
 | K8 | Promo loyalti | N nota (bawaan 10), minimal kg, hadiah, masa berlaku stempel | 13 Des | ⏳ |
 | K9 | Cara menilai aset untuk saldo awal | Nilai perolehan (sesuai SPT); nilai pasar hanya sebagai info | 20 Des | ⏳ |
@@ -165,9 +165,8 @@ Kode server ada di folder `server/` dan dikirim ke Apps Script dengan `npm run p
   - SPPD dicatat bruto ke 10-4150 dan 10-4160, dengan piutang 10-1250.
   - Kartu per trip menampilkan sisa atau tekor.
 - [ ] 4.4 **Pinjaman:**
-  - Kartu piutang Siyatun (10-1211).
-  - Kartu utang Mbak Wien (10-2410) dan Hasna (10-2420), dengan jadwal angsuran.
-  - Tambahan di atas pokok dicatat ke 10-5950.
+  - Kartu utang Sriyatun (10-2410): kita yang mengangsur; tambahan di atas pokok ke 10-5950.
+  - Kartu piutang Hasna (10-1211) dan Musriwien/Mbak Wien (10-1212), dengan jadwal angsuran; tambahan di atas pokok ke 10-4930.
 - [ ] 4.5 **Investasi:** emas (10-1310, gram), reksa dana (10-1321, unit), saham (10-1322, lot), saldo RDN (10-1323)
 - [x] 4.6 **Kas:** saldo per rekening dan mutasinya per bulan (app 0.5.0)
 - [x] 4.7 **Riwayat:** per bulan, cari di semua bulan, lihat jurnal, Batalkan (app 0.5.0)
@@ -273,7 +272,7 @@ Kode server ada di folder `server/` dan dikirim ke Apps Script dengan `npm run p
 
 ## Temuan review yang masih terbuka
 
-- [ ] Arah utang Hasna (K6)
+- [x] Arah pinjaman pribadi (K6, 8 Des): 10-2420 berstatus Hapus
 - [ ] 30-4150 Paket Member tumpang tindih dengan 30-2210 Saldo Member Prabayar; 30-1310 Persediaan Bahan tumpang tindih dengan 30-5110 (K7)
 - [ ] 30-1130 Rekening Bank Laundry masih placeholder (K7)
 - [ ] Angka contoh di mockup belum memuat penyusutan Pertanian Jan–Apr (cukup diberi catatan)

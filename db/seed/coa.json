@@ -148,13 +148,24 @@
   },
   {
    "code": "10-1211",
-   "name": "Piutang – Siyatun",
+   "name": "Piutang – Hasna",
    "entity": "Keluarga",
    "group": "1 Aset",
    "subgroup": "Piutang",
    "normal_balance": "Debit",
    "status": "Usulan baru",
-   "description": "Pinjaman ke Siyatun · kartu piutang & jadwal bayar",
+   "description": "Hasna berutang ke kita · kartu piutang & jadwal angsuran",
+   "elimination": ""
+  },
+  {
+   "code": "10-1212",
+   "name": "Piutang – Musriwien (Mbak Wien)",
+   "entity": "Keluarga",
+   "group": "1 Aset",
+   "subgroup": "Piutang",
+   "normal_balance": "Debit",
+   "status": "Usulan baru",
+   "description": "Musriwien berutang ke kita · kartu piutang & jadwal angsuran",
    "elimination": ""
   },
   {
@@ -489,24 +500,24 @@
   },
   {
    "code": "10-2410",
-   "name": "Utang – Mbak Wien",
+   "name": "Utang – Sriyatun",
    "entity": "Keluarga",
    "group": "2 Kewajiban",
    "subgroup": "Utang pribadi (angsuran)",
    "normal_balance": "Kredit",
    "status": "Usulan baru",
-   "description": "Pokok utang; angsuran mengurangi saldo · jadwal angsuran",
+   "description": "Kita berutang ke Sriyatun; angsuran mengurangi saldo · jadwal angsuran",
    "elimination": ""
   },
   {
    "code": "10-2420",
-   "name": "Utang – Hasna",
+   "name": "(Dihapus) Utang – Hasna",
    "entity": "Keluarga",
    "group": "2 Kewajiban",
    "subgroup": "Utang pribadi (angsuran)",
    "normal_balance": "Kredit",
-   "status": "Usulan baru",
-   "description": "Pokok utang; angsuran mengurangi saldo · jadwal angsuran",
+   "status": "Hapus",
+   "description": "Arah terbalik: Hasna yang berutang, lihat 10-1211 (K6, 8 Des 2026)",
    "elimination": ""
   },
   {
@@ -771,6 +782,17 @@
    "normal_balance": "Kredit",
    "status": "Aktif",
    "description": "",
+   "elimination": ""
+  },
+  {
+   "code": "10-4930",
+   "name": "Tambahan dari Piutang Pribadi",
+   "entity": "Keluarga",
+   "group": "4 Pemasukan",
+   "subgroup": "Lain-lain",
+   "normal_balance": "Kredit",
+   "status": "Usulan baru",
+   "description": "Bila Hasna/Musriwien membayar lebih dari pokok",
    "elimination": ""
   },
   {
@@ -1441,7 +1463,7 @@
    "subgroup": "Keuangan & lain-lain",
    "normal_balance": "Debit",
    "status": "Usulan baru",
-   "description": "Bila angsuran Mbak Wien/Hasna ada tambahan di atas pokok",
+   "description": "Bila angsuran kita ke Sriyatun ada tambahan di atas pokok",
    "elimination": ""
   },
   {

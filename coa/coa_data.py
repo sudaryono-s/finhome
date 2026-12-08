@@ -22,7 +22,8 @@ FAM = [
  A('1160', 'Deposito', 'Deposito berjangka'),
  A('1190', 'Dana dalam Perjalanan', 'Transfer antar bank yang belum masuk (beda hari)'),
  S('Piutang'),
- A('1211', 'Piutang – Siyatun', 'Pinjaman ke Siyatun · kartu piutang & jadwal bayar', 'N'),
+ A('1211', 'Piutang – Hasna', 'Hasna berutang ke kita · kartu piutang & jadwal angsuran', 'N'),
+ A('1212', 'Piutang – Musriwien (Mbak Wien)', 'Musriwien berutang ke kita · kartu piutang & jadwal angsuran', 'N'),
  A('1219', 'Piutang Pribadi Lain', 'Pinjaman ke kerabat/teman lain', 'N'),
  A('1220', 'Piutang Sewa', 'Sewa sawah/rumah yang belum dibayar'),
  A('1230', 'Uang Muka / Panjar', 'Uang muka pembelian/acara'),
@@ -58,8 +59,8 @@ FAM = [
  A('2140', 'Paylater / Cicilan Elektronik', ''),
  A('2190', 'Utang Lain-lain', ''),
  S('Utang pribadi (angsuran)'),
- A('2410', 'Utang – Mbak Wien', 'Pokok utang; angsuran mengurangi saldo · jadwal angsuran', 'N'),
- A('2420', 'Utang – Hasna', 'Pokok utang; angsuran mengurangi saldo · jadwal angsuran', 'N'),
+ A('2410', 'Utang – Sriyatun', 'Kita berutang ke Sriyatun; angsuran mengurangi saldo · jadwal angsuran', 'N'),
+ A('2420', '(Dihapus) Utang – Hasna', 'Arah terbalik: Hasna yang berutang, lihat 10-1211 (K6, 8 Des 2026)', 'H'),
  A('2490', 'Utang Pribadi Lain', '', 'N'),
  S('Titipan & diterima di muka'),
  A('2210', 'Sewa Diterima di Muka', 'Diakui per bulan'),
@@ -91,6 +92,7 @@ FAM = [
  S('Lain-lain'),
  A('4910', 'Pemasukan Lain', ''),
  A('4920', 'Hadiah / Pemberian Diterima', ''),
+ A('4930', 'Tambahan dari Piutang Pribadi', 'Bila Hasna/Musriwien membayar lebih dari pokok', 'N'),
  K('5', 'Pengeluaran Rumah (Malang)'),
  S('Dapur & makan'),
  A('5110', 'Belanja Dapur', '', 'N'),
@@ -165,7 +167,7 @@ FAM = [
  A('5920', 'Biaya Admin & Transfer Bank', 'Biaya admin Pindah Rekening keluarga'),
  A('5930', 'Denda & Bunga Kartu Kredit', ''),
  A('5940', 'Fee Broker & Biaya Investasi', 'Fee beli/jual saham, materai, biaya RDN', 'N'),
- A('5950', 'Tambahan/Bunga Angsuran Pribadi', 'Bila angsuran Mbak Wien/Hasna ada tambahan di atas pokok', 'N'),
+ A('5950', 'Tambahan/Bunga Angsuran Pribadi', 'Bila angsuran kita ke Sriyatun ada tambahan di atas pokok', 'N'),
  A('5990', 'Pengeluaran Lain', ''),
  K('6', 'Biaya Kerja (Dinas, Kontrakan SBY, Malang–SBY)'),
  S('Dinas – transport (tag kode perjalanan)'),
@@ -414,5 +416,5 @@ def rows():
             c, n, d, f = t
             code = f'{ent}-{c}'
             out.append([code, n, ename, kel, sub, normal(ent, c, n),
-                        'Usulan baru' if f == 'N' else 'Aktif', d, ELIM.get(code, ''), None])
+                        {'N': 'Usulan baru', 'H': 'Hapus'}.get(f, 'Aktif'), d, ELIM.get(code, ''), None])
     return out
