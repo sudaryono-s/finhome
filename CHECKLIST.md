@@ -167,7 +167,7 @@ Kode server ada di folder `server/` dan dikirim ke Apps Script dengan `npm run p
 - [x] 4.4 **Pinjaman:** (app 0.6.0: kartu di Kas, catat angsuran/pinjaman, jadwal & jatuh tempo; sisa sebelum 1 Des diisi saat saldo awal Fase 5)
   - Kartu utang Sriyatun (10-2410): kita yang mengangsur; tambahan di atas pokok ke 10-5950.
   - Kartu piutang Hasna (10-1211) dan Musriwien/Mbak Wien (10-1212), dengan jadwal angsuran; tambahan di atas pokok ke 10-4930.
-- [ ] 4.5 **Investasi:** emas (10-1310, gram), reksa dana (10-1321, unit), saham (10-1322, lot), saldo RDN (10-1323)
+- [x] 4.5 **Investasi:** (app 0.8.0: produk, beli/jual dengan harga rata-rata, laba/rugi jual, dividen, setor/tarik RDN, harga pasar sebagai info; jumlah di catatan baris "qty:") emas (10-1310, gram), reksa dana (10-1321, unit), saham (10-1322, lot), saldo RDN (10-1323)
 - [x] 4.6 **Kas:** saldo per rekening dan mutasinya per bulan (app 0.5.0)
 - [x] 4.7 **Riwayat:** per bulan, cari di semua bulan, lihat jurnal, Batalkan (app 0.5.0)
 - [x] 4.8 **Laba rugi ringkas** Keluarga per bulan + sejak awal tahun (app 0.5.0)

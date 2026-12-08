@@ -260,3 +260,70 @@ export function kodeTrip(tujuan, berangkat) {
   const t = String(tujuan || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3) || 'TRP';
   return 'DN-' + String(berangkat || '').replace(/-/g, '').slice(2, 8) + '-' + t;
 }
+
+// ---------- Investasi (Fase 4.5) ----------
+// Jumlah (gram/unit/lot) disimpan di catatan baris akun investasi sebagai "qty:<angka>";
+// arah (+/−) mengikuti debit/kredit, jadi jurnal pembalik otomatis membalik jumlahnya.
+
+export const JENIS_INVESTASI = {
+  emas: { akun: '1310', laba: '4324', satuan: 'gram', desimal: 3, nama: 'Emas' },
+  reksadana: { akun: '1321', laba: '4323', satuan: 'unit', desimal: 4, nama: 'Reksa dana' },
+  saham: { akun: '1322', laba: '4322', satuan: 'lot', desimal: 0, nama: 'Saham' },
+};
+export const AKUN_RDN = '1323';
+
+export const bacaQty = (catatan) => {
+  const m = /qty:([\d.]+)/.exec(String(catatan || ''));
+  return m ? Number(m[1]) : 0;
+};
+
+/**
+ * f = { aksi: 'beli'|'jual'|'dividen'|'setor'|'tarik', produk: {id, jenis, nama}, qty, nilai, fee,
+ *       akunKas (rekening atau RDN), posisi: {qty, biaya}, tanggal, keterangan, entitas, client_id }
+ * beli   : D investasi (nilai, qty), D 5940 fee, K akunKas (nilai + fee)
+ * jual   : D akunKas (nilai − fee), D 5940 fee, K investasi (harga pokok, qty), K/D laba-rugi jual
+ * dividen: D akunKas, K 4321 · setor RDN: D 1323, K rekening · tarik RDN: D rekening, K 1323
+ */
+export function buatJurnalInvestasi(f) {
+  const g = [];
+  const ent = f.entitas || '10';
+  const A = (k) => ent + '-' + k;
+  const nilai = Number(f.nilai), fee = Number(f.fee || 0);
+  const J = f.produk ? JENIS_INVESTASI[f.produk.jenis] : null;
+  if (!['beli', 'jual', 'dividen', 'setor', 'tarik'].includes(f.aksi)) g.push('Jenis transaksi investasi tidak dikenal');
+  if (!Number.isInteger(nilai) || nilai <= 0) g.push('Nilai harus rupiah bulat lebih dari 0');
+  if (!Number.isInteger(fee) || fee < 0) g.push('Fee tidak boleh negatif');
+  if (!f.akunKas) g.push('Pilih rekening');
+  if (['beli', 'jual', 'dividen'].includes(f.aksi) && !J) g.push('Pilih produk investasi');
+  let qty = 0;
+  if (['beli', 'jual'].includes(f.aksi) && J) {
+    qty = Number(f.qty);
+    const faktor = 10 ** J.desimal;
+    if (!(qty > 0) || Math.abs(Math.round(qty * faktor) - qty * faktor) > 1e-6) g.push(`Jumlah ${J.satuan} harus > 0${J.desimal ? ' (maks ' + J.desimal + ' desimal)' : ' dan bulat'}`);
+  }
+  if (f.aksi === 'jual' && !g.length) {
+    const p = f.posisi || { qty: 0, biaya: 0 };
+    if (qty > p.qty + 1e-9) g.push(`Jumlah dijual melebihi yang dimiliki (${p.qty} ${J.satuan})`);
+    if (nilai - fee <= 0) g.push('Fee tidak boleh melebihi nilai jual');
+  }
+  if (g.length) return { galat: g };
+  const tag = f.produk ? { tag_jenis: 'investasi', tag_nilai: f.produk.id } : { tag_jenis: '', tag_nilai: '' };
+  const D = (akun, n, catatan = '') => ({ akun, debit: n, kredit: 0, ...tag, catatan });
+  const K = (akun, n, catatan = '') => ({ akun, debit: 0, kredit: n, ...tag, catatan });
+  const q = (n) => 'qty:' + Number(n.toFixed(J ? J.desimal : 0));
+  let baris;
+  if (f.aksi === 'beli') baris = [D(A(J.akun), nilai, q(qty)), ...(fee ? [D(A('5940'), fee)] : []), K(f.akunKas, nilai + fee)];
+  else if (f.aksi === 'jual') {
+    const p = f.posisi;
+    const habis = Math.abs(qty - p.qty) < 1e-9;
+    const pokok = habis ? p.biaya : Math.round((p.biaya * qty) / p.qty);
+    const laba = nilai - pokok;
+    baris = [
+      D(f.akunKas, nilai - fee), ...(fee ? [D(A('5940'), fee)] : []), ...(laba < 0 ? [D(A(J.laba), -laba)] : []),
+      K(A(J.akun), pokok, q(qty)), ...(laba > 0 ? [K(A(J.laba), laba)] : []),
+    ];
+  } else if (f.aksi === 'dividen') baris = [D(f.akunKas, nilai), K(A('4321'), nilai)];
+  else if (f.aksi === 'setor') baris = [D(A(AKUN_RDN), nilai), K(f.akunKas, nilai)];
+  else baris = [D(f.akunKas, nilai), K(A(AKUN_RDN), nilai)];
+  return { jurnal: { client_id: f.client_id, tanggal: f.tanggal, entitas: ent, jenis: 'investasi', keterangan: (f.keterangan || '').trim(), baris } };
+}

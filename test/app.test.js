@@ -189,3 +189,28 @@ test('dinas: jurnal panjar, SPPD dengan/tanpa panjar, cair, kembali; lolos valid
   const ctx = { akun, periode: { '2026-12': 'buka' }, mulai_buku: '2026-12-01', user: { email: 'a@x', peran: 'Admin', entitas_boleh: ['10'], aktif: true } };
   for (const j of [panjar, sppd, kurang, tanpa]) assert.deepEqual(JSON.parse(JSON.stringify(S.validateJurnal(j, ctx))), []);
 });
+
+test('investasi: jurnal beli, jual untung/rugi, dividen, RDN; lolos validasi server', async () => {
+  const { buatJurnalInvestasi, bacaQty } = await imp('jurnal.js');
+  const saham = { id: 'INV-SAHAM-BBCA', jenis: 'saham', nama: 'BCA' };
+  const emas = { id: 'INV-EMAS-ANTAM', jenis: 'emas', nama: 'Antam' };
+  const dasar = { tanggal: '2026-12-08', entitas: '10', client_id: 'uji-invest-01' };
+  const r = (j) => j.baris.map((b) => [b.akun, b.debit, b.kredit, b.catatan || '']);
+  const beli = buatJurnalInvestasi({ ...dasar, aksi: 'beli', produk: saham, qty: 10, nilai: 9000000, fee: 15000, akunKas: '10-1323' }).jurnal;
+  assert.deepEqual(r(beli), [['10-1322', 9000000, 0, 'qty:10'], ['10-5940', 15000, 0, ''], ['10-1323', 0, 9015000, '']]);
+  const untung = buatJurnalInvestasi({ ...dasar, aksi: 'jual', produk: saham, qty: 4, nilai: 5000000, fee: 5000, akunKas: '10-1323', posisi: { qty: 10, biaya: 9000000 } }).jurnal;
+  assert.deepEqual(r(untung), [['10-1323', 4995000, 0, ''], ['10-5940', 5000, 0, ''], ['10-1322', 0, 3600000, 'qty:4'], ['10-4322', 0, 1400000, '']]);
+  const rugi = buatJurnalInvestasi({ ...dasar, aksi: 'jual', produk: emas, qty: 2.5, nilai: 3000000, fee: 0, akunKas: '10-1110', posisi: { qty: 2.5, biaya: 3500000 } }).jurnal;
+  assert.deepEqual(r(rugi), [['10-1110', 3000000, 0, ''], ['10-4324', 500000, 0, ''], ['10-1310', 0, 3500000, 'qty:2.5']]);
+  assert.equal(bacaQty(rugi.baris[2].catatan), 2.5);
+  assert.ok(buatJurnalInvestasi({ ...dasar, aksi: 'jual', produk: saham, qty: 11, nilai: 1, akunKas: '10-1323', posisi: { qty: 10, biaya: 1 } }).galat);
+  assert.ok(buatJurnalInvestasi({ ...dasar, aksi: 'beli', produk: saham, qty: 1.5, nilai: 1000, akunKas: '10-1323' }).galat);
+  assert.ok(buatJurnalInvestasi({ ...dasar, aksi: 'beli', produk: emas, qty: 1.2345, nilai: 1000, akunKas: '10-1110' }).galat);
+  assert.deepEqual(r(buatJurnalInvestasi({ ...dasar, aksi: 'dividen', produk: saham, nilai: 120000, akunKas: '10-1323' }).jurnal), [['10-1323', 120000, 0, ''], ['10-4321', 0, 120000, '']]);
+  assert.deepEqual(r(buatJurnalInvestasi({ ...dasar, aksi: 'setor', nilai: 10000000, akunKas: '10-1120' }).jurnal), [['10-1323', 10000000, 0, ''], ['10-1120', 0, 10000000, '']]);
+  const S = require('./load').loadServer();
+  const akun = {};
+  for (const k of ['10-1110', '10-1120', '10-1310', '10-1322', '10-1323', '10-4321', '10-4322', '10-4324', '10-5940']) akun[k] = { status: 'Usulan baru' };
+  const ctx = { akun, periode: { '2026-12': 'buka' }, mulai_buku: '2026-12-01', user: { email: 'a@x', peran: 'Admin', entitas_boleh: ['10'], aktif: true } };
+  for (const j of [beli, untung, rugi]) assert.deepEqual(JSON.parse(JSON.stringify(S.validateJurnal(j, ctx))), []);
+});

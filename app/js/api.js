@@ -49,6 +49,25 @@ async function muatCoaTiruan() {
   return T.coa;
 }
 
+/** Produk investasi tiruan + posisi dari jurnal (logika sama dengan ringkasInvestasi di server). */
+function investasiTiruan() {
+  const pos = {};
+  for (const j of T.jurnal) {
+    if ((j.status || 'posting') === 'draf') continue;
+    for (const b of j.baris) {
+      if (b.tag_jenis !== 'investasi' || !b.tag_nilai) continue;
+      const p = (pos[b.tag_nilai] ||= { qty: 0, biaya: 0, laba: 0, dividen: 0 });
+      const akun = b.akun.slice(3);
+      const q = Number((/qty:([\d.]+)/.exec(b.catatan || '') || [])[1] || 0);
+      if (['1310', '1321', '1322'].includes(akun)) { p.qty += (b.debit > 0 ? 1 : -1) * q; p.biaya += b.debit - b.kredit; }
+      else if (['4322', '4323', '4324'].includes(akun)) p.laba += b.kredit - b.debit;
+      else if (akun === '4321') p.dividen += b.kredit - b.debit;
+    }
+  }
+  for (const p of Object.values(pos)) p.qty = Math.round(p.qty * 10000) / 10000;
+  return (T.investasi || []).map((x) => ({ harga_pasar: 0, tgl_harga: '', catatan: '', ...x, posisi: pos[x.id] || { qty: 0, biaya: 0, laba: 0, dividen: 0 } }));
+}
+
 /** Trip tiruan + angka dari jurnal bertanda trip (logika sama dengan ringkasTrip di server). */
 function tripTiruan() {
   const angka = {};
@@ -95,7 +114,7 @@ async function tiruan(aksi, data, token) {
     const rekening = coa.filter((a) => a.sub === 'Kas & bank' && !/-1190$/.test(a.kode))
       .map((a, i) => ({ akun: a.kode, label: a.nama, entitas: a.kode.slice(0, 2), urutan: i + 1 }));
     const periode = ['2026-12', ...Array.from({ length: 12 }, (_, i) => '2027-' + String(i + 1).padStart(2, '0'))].map((p) => ({ periode: p, status: 'buka' }));
-    return { ok: true, versi: 'tiruan', user, coa, rekening, setting: { mulai_buku: MULAI_TIRUAN }, periode, saldo: T.saldo, pinjaman: T.pinjaman || [], trip: tripTiruan() };
+    return { ok: true, versi: 'tiruan', user, coa, rekening, setting: { mulai_buku: MULAI_TIRUAN }, periode, saldo: T.saldo, pinjaman: T.pinjaman || [], trip: tripTiruan(), investasi: investasiTiruan() };
   }
   const coa = await muatCoaTiruan();
   const normal = Object.fromEntries(coa.map((a) => [a.kode, a.normal]));
@@ -120,6 +139,15 @@ async function tiruan(aksi, data, token) {
   };
   if (aksi === 'postJurnal') return posting(data.jurnal);
   if (aksi === 'dinas') return { ok: true, trip: tripTiruan() };
+  if (aksi === 'investasi') return { ok: true, investasi: investasiTiruan() };
+  if (aksi === 'simpanProduk') {
+    if (!data.id || !data.nama) return { ok: false, galat: ['ID dan nama produk wajib'] };
+    const akun = { emas: '10-1310', reksadana: '10-1321', saham: '10-1322' }[data.jenis];
+    const satuan = { emas: 'gram', reksadana: 'unit', saham: 'lot' }[data.jenis];
+    T.investasi = [...(T.investasi || []).filter((x) => x.id !== data.id), { ...data, kode_akun: akun, satuan }];
+    simpanT();
+    return { ok: true, investasi: investasiTiruan() };
+  }
   if (aksi === 'simpanTrip') {
     if (!data.kode_trip || !data.tujuan) return { ok: false, galat: ['Kode trip dan tujuan wajib'] };
     T.trip = [...(T.trip || []).filter((x) => x.kode_trip !== data.kode_trip), { ...data }];

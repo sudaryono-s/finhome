@@ -16,7 +16,7 @@ function saringRiwayat(jurnalRows, barisRows, q) {
   var perJurnal = {};
   barisRows.forEach(function (b) {
     (perJurnal[b[0]] = perJurnal[b[0]] || []).push({
-      akun: String(b[2]), debit: Number(b[3]) || 0, kredit: Number(b[4]) || 0, tag_jenis: b[5] || '', tag_nilai: b[6] || ''
+      akun: String(b[2]), debit: Number(b[3]) || 0, kredit: Number(b[4]) || 0, tag_jenis: b[5] || '', tag_nilai: b[6] || '', catatan: b[7] || ''
     });
   });
   var out = [];

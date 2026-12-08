@@ -18,7 +18,7 @@ var SCHEMA = [
   { tab: 'Kontak', kolom: ['id', 'nama', 'jenis', 'wa', 'catatan', 'aktif'] },
   { tab: 'Dinas', kolom: ['kode_trip', 'tujuan', 'berangkat', 'pulang', 'panjar', 'sppd_diterima', 'status', 'catatan'] },
   { tab: 'Pinjaman', kolom: ['id', 'id_kontak', 'jenis', 'kode_akun', 'pokok', 'angsuran', 'mulai', 'jatuh_tempo_hari', 'status', 'catatan'] },
-  { tab: 'Investasi', kolom: ['id', 'jenis', 'nama', 'kode_akun', 'jumlah', 'satuan', 'harga_rata', 'catatan'] },
+  { tab: 'Investasi', kolom: ['id', 'jenis', 'nama', 'kode_akun', 'jumlah', 'satuan', 'harga_rata', 'catatan', 'harga_pasar', 'tgl_harga'] },
   { tab: 'Antrean', kolom: ['waktu', 'pengirim', 'tanggal', 'rekening', 'kategori', 'nominal', 'catatan', 'status'] }
 ];
 
@@ -29,7 +29,7 @@ var PERAN = ['Admin', 'Pengelola', 'Operator', 'Lihat'];
  * mengubah '10-1140' menjadi tanggal 1 Okt 1140 dan '2027-01' menjadi 1 Jan 2027.
  */
 var KOLOM_ANGKA = ['no', 'debit', 'kredit', 'saldo_akhir', 'urutan', 'pokok', 'angsuran', 'jatuh_tempo_hari',
-  'jumlah', 'harga_rata', 'nominal', 'panjar', 'sppd_diterima'];
+  'jumlah', 'harga_rata', 'nominal', 'panjar', 'sppd_diterima', 'harga_pasar'];
 var KOLOM_CENTANG = ['aktif'];
 
 /** Bagian murni: indeks kolom teks sebuah tab. */

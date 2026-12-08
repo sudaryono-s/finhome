@@ -1,7 +1,7 @@
 // FinHome PWA: alur layar dan status aplikasi.
 import { VERSI_APP, KUNCI_MENIT, TAMPIL_DETIK, MODE_TIRUAN } from './config.js';
 import { rupiah, ringkas, bacaNominal, hariIni, tanggalPendek } from './format.js';
-import { NAMA_ENTITAS, isRekening, kategoriUntuk, buatJurnal, saldoTerakhir, ringkasan, labaRugi, favoritKategori, akunPinjaman, kartuPinjaman, buatJurnalPinjaman, gerakBulan, buatJurnalDinas, kodeTrip } from './jurnal.js';
+import { NAMA_ENTITAS, isRekening, kategoriUntuk, buatJurnal, saldoTerakhir, ringkasan, labaRugi, favoritKategori, akunPinjaman, kartuPinjaman, buatJurnalPinjaman, gerakBulan, buatJurnalDinas, kodeTrip, JENIS_INVESTASI, AKUN_RDN, buatJurnalInvestasi } from './jurnal.js';
 import { kv, antrean, terkirim, hapusSemua } from './db.js';
 import { pinValid, kunciToken, bukaToken } from './kunci.js';
 import { panggil, GalatJaringan } from './api.js';
@@ -548,7 +548,8 @@ async function layarKas() {
           <div class="sub">${p.jatuhTempo ? `${p.terlambat ? 'Lewat jatuh tempo' : 'Jatuh tempo'} ${tanggalPendek(p.jatuhTempo)} · ${rupiah(p.jadwal.angsuran)}/bln` : p.jadwal ? 'Lunas' : 'Jadwal belum diatur'}</div></div>
         <div class="nilai">${rupiah(p.sisa)} ›</div>
       </div>`).join('') || '<p class="redup kecil">Tidak ada akun pinjaman.</p>'}
-    </div>`;
+    </div>
+    ${htmlInvestasi(saldo)}`;
   pasangSegmenKeluarga();
   $('#daftar-kas').onclick = (e) => {
     const a = e.target.closest('[data-akun]')?.dataset.akun;
@@ -558,6 +559,7 @@ async function layarKas() {
     const a = e.target.closest('[data-pj]')?.dataset.pj;
     if (a) layarPinjaman(a);
   };
+  pasangInvestasi();
 }
 
 // ---------- Keluarga: Pinjaman pribadi ----------
@@ -831,6 +833,224 @@ function layarDetailJurnal(j, pesan = '') {
       layarDetailJurnal(j, 'Tidak ada koneksi. Pembatalan butuh internet.');
     }
   };
+}
+
+// ---------- Keluarga: Investasi ----------
+
+const lembarPerSatuan = (jenis) => (jenis === 'saham' ? 100 : 1); // harga pasar saham per lembar, posisi dalam lot
+const fmtQty = (n, jenis) => Number(n || 0).toLocaleString('id-ID', { maximumFractionDigits: JENIS_INVESTASI[jenis]?.desimal ?? 4 });
+const nilaiPasar = (p) => (p.harga_pasar ? Math.round(p.posisi.qty * lembarPerSatuan(p.jenis) * p.harga_pasar) : null);
+
+function htmlInvestasi(saldo) {
+  const xs = S.data?.investasi || [];
+  const rdn = saldo['10-' + AKUN_RDN] || 0;
+  const totalBuku = xs.reduce((s, p) => s + p.posisi.biaya, 0) + rdn;
+  return `
+    <h3>Investasi</h3>
+    <div class="kartu daftar-tx" id="daftar-investasi">
+      <div class="tx"><div><div class="ket">Total nilai buku</div><div class="sub">harga beli, termasuk saldo RDN</div></div><div class="nilai">${rupiah(totalBuku)}</div></div>
+      <div class="tx ketuk" data-rdn="1"><div><div class="ket">Saldo RDN / Sekuritas</div><div class="sub">10-${AKUN_RDN} · setor / tarik</div></div><div class="nilai">${rupiah(rdn)} ›</div></div>
+      ${xs.map((p) => {
+        const np = nilaiPasar(p);
+        return `<div class="tx ketuk" data-inv="${esc(p.id)}">
+          <div><div class="ket">${esc(p.nama)}<span class="lencana">${esc(JENIS_INVESTASI[p.jenis]?.nama || p.jenis)}</span></div>
+            <div class="sub">${fmtQty(p.posisi.qty, p.jenis)} ${esc(p.satuan)}${np !== null ? ` · pasar ${rupiah(np)}` : ''}</div></div>
+          <div class="nilai">${rupiah(p.posisi.biaya)} ›</div>
+        </div>`;
+      }).join('')}
+    </div>
+    <button class="tombol kedua" id="b-produkbaru" type="button">+ Produk investasi</button>`;
+}
+
+function pasangInvestasi() {
+  $('#daftar-investasi').onclick = (e) => {
+    if (e.target.closest('[data-rdn]')) return layarRdn();
+    const id = e.target.closest('[data-inv]')?.dataset.inv;
+    if (id) layarProduk(id);
+  };
+  $('#b-produkbaru').onclick = () => layarFormProduk(null);
+}
+
+async function segarkanInvestasi() {
+  try {
+    const r = await panggil('investasi', {}, S.token);
+    if (r.ok) { S.data.investasi = r.investasi; await kv.set('data', S.data); }
+  } catch (err) {
+    if (!(err instanceof GalatJaringan)) throw err;
+  }
+}
+
+async function layarProduk(id, pesan = '') {
+  const p = (S.data?.investasi || []).find((x) => x.id === id);
+  if (!p) return layarKas();
+  const J = JENIS_INVESTASI[p.jenis];
+  const pos = p.posisi;
+  const np = nilaiPasar(p);
+  const rata = pos.qty > 0 ? pos.biaya / (pos.qty * lembarPerSatuan(p.jenis)) : 0;
+  const antre = (await antrean.semua()).filter((x) => x.status === 'antre' && x.jurnal.baris.some((b) => b.tag_jenis === 'investasi' && b.tag_nilai === id)).length;
+  const u = S.data?.user || {};
+  const bolehTulis = u.peran !== 'Lihat' && (u.entitas || []).includes('10');
+  layar.innerHTML = `
+    <button class="tautan" id="b-kembali" type="button" style="margin:0 0 8px;padding-left:0">‹ Kembali ke Kas</button>
+    <h2>${esc(p.nama)}</h2>
+    <p class="redup kecil">${esc(J.nama)} · ${esc(p.kode_akun)} · ${esc(p.id)}</p>
+    ${pesan ? `<div class="galat">${pesan}</div>` : ''}
+    ${antre ? `<div class="info">${antre} transaksi produk ini belum terkirim; angka di bawah belum memuatnya.</div>` : ''}
+    <div class="kartu utama">
+      <div class="redup kecil">Dimiliki</div>
+      <div class="angka">${fmtQty(pos.qty, p.jenis)} ${esc(p.satuan)}</div>
+      <div class="redup kecil" style="margin-top:6px">Nilai buku ${rupiah(pos.biaya)}${np !== null ? ` · pasar ${rupiah(np)}` : ''}</div>
+    </div>
+    <div class="kartu">
+      <div class="baris"><span class="redup">Harga rata-rata beli</span><span class="nilai">${rupiah(Math.round(rata))} / ${p.jenis === 'saham' ? 'lembar' : esc(J.satuan)}</span></div>
+      <div class="baris"><span class="redup">Harga pasar</span><span class="nilai">${p.harga_pasar ? `${rupiah(p.harga_pasar)}${p.tgl_harga ? ' · ' + tanggalPendek(p.tgl_harga) : ''}` : 'belum diisi'}</span></div>
+      ${np !== null ? `<div class="baris"><span class="redup">Selisih nilai pasar (belum terealisasi)</span><span class="nilai ${np - pos.biaya < 0 ? 'min' : ''}">${np - pos.biaya < 0 ? '−' : '+'}${rupiah(Math.abs(np - pos.biaya))}</span></div>` : ''}
+      <div class="baris"><span class="redup">Laba/rugi jual (terealisasi)</span><span class="nilai ${pos.laba < 0 ? 'min' : ''}">${pos.laba < 0 ? '−' : ''}${rupiah(Math.abs(pos.laba))}</span></div>
+      ${p.jenis === 'saham' ? `<div class="baris"><span class="redup">Dividen diterima</span><span class="nilai">${rupiah(pos.dividen)}</span></div>` : ''}
+    </div>
+    <p class="redup kecil">Nilai buku memakai harga beli (K9). Harga pasar hanya informasi.</p>
+    ${bolehTulis ? `
+      <button class="tombol" data-aksi="beli" type="button">Beli</button>
+      ${pos.qty > 0 ? '<button class="tombol kedua" data-aksi="jual" type="button">Jual</button>' : ''}
+      ${p.jenis === 'saham' ? '<button class="tombol kedua" data-aksi="dividen" type="button">Catat dividen</button>' : ''}
+      <button class="tombol kedua" id="b-ubahproduk" type="button">Ubah / perbarui harga pasar</button>` : ''}
+    <button class="tombol kedua" id="b-txproduk" type="button">Lihat transaksi</button>`;
+  $('#b-kembali').onclick = () => layarKas();
+  $('#b-txproduk').onclick = () => { S.subK = 'riwayat'; S.cari = p.id; layarKeluarga(); };
+  if (!bolehTulis) return;
+  $('#b-ubahproduk').onclick = () => layarFormProduk(p);
+  layar.querySelectorAll('[data-aksi]').forEach((b) => { b.onclick = () => layarTxInvestasi(p, b.dataset.aksi); });
+}
+
+function layarFormProduk(p, pesan = '', isi = {}) {
+  const baru = !p;
+  const v = { jenis: 'saham', ...(p || {}), ...isi };
+  layar.innerHTML = `
+    <button class="tautan" id="b-kembali" type="button" style="margin:0 0 8px;padding-left:0">‹ Kembali</button>
+    <h2>${baru ? 'Produk investasi baru' : 'Ubah ' + esc(p.nama)}</h2>
+    ${pesan ? `<div class="galat">${pesan}</div>` : ''}
+    <form id="f-produk" class="kartu" autocomplete="off">
+      <label for="pr-jenis">Jenis</label>
+      <select id="pr-jenis" ${baru ? '' : 'disabled'}>${Object.entries(JENIS_INVESTASI).map(([k, J]) => `<option value="${k}" ${v.jenis === k ? 'selected' : ''}>${J.nama} (${J.satuan})</option>`).join('')}</select>
+      <label for="pr-nama">Nama produk</label>
+      <input id="pr-nama" required maxlength="60" value="${esc(v.nama || '')}" placeholder="mis. BBCA / Sucorinvest Money Market / Antam">
+      <label for="pr-harga" id="lb-harga">Harga pasar terkini (Rp)</label>
+      <input id="pr-harga" inputmode="numeric" value="${v.harga_pasar ? Number(v.harga_pasar).toLocaleString('id-ID') : ''}" placeholder="opsional">
+      <label for="pr-cat">Catatan</label>
+      <input id="pr-cat" maxlength="200" value="${esc(v.catatan || '')}" placeholder="mis. sekuritas, nomor rekening RDN">
+      <button class="tombol" type="submit" style="margin-top:14px">Simpan produk</button>
+    </form>`;
+  const labelHarga = () => { $('#lb-harga').textContent = 'Harga pasar terkini per ' + ({ saham: 'lembar', reksadana: 'unit (NAB)', emas: 'gram' }[$('#pr-jenis').value]) + ' (Rp)'; };
+  labelHarga();
+  $('#pr-jenis').onchange = labelHarga;
+  $('#pr-harga').oninput = (e) => { const n = bacaNominal(e.target.value); e.target.value = n ? n.toLocaleString('id-ID') : ''; };
+  $('#b-kembali').onclick = () => (baru ? layarKas() : layarProduk(p.id));
+  $('#f-produk').onsubmit = async (e) => {
+    e.preventDefault();
+    const jenis = $('#pr-jenis').value, nama = $('#pr-nama').value.trim();
+    const slug = nama.toUpperCase().replace(/[^A-Z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 20) || 'X';
+    const harga = bacaNominal($('#pr-harga').value);
+    const d = {
+      id: baru ? `INV-${jenis.toUpperCase()}-${slug}` : p.id, jenis, nama, catatan: $('#pr-cat').value.trim(),
+      harga_pasar: harga, tgl_harga: harga && (!p || harga !== p.harga_pasar) ? hariIni() : (p?.tgl_harga || ''),
+    };
+    if (baru && (S.data?.investasi || []).some((x) => x.id === d.id)) return layarFormProduk(p, 'Produk dengan nama itu sudah ada', d);
+    const b = e.submitter; b.disabled = true; b.textContent = 'Menyimpan…';
+    try {
+      const r = await panggil('simpanProduk', d, S.token);
+      if (!r.ok) return layarFormProduk(p, [].concat(r.galat).map(esc).join('<br>'), d);
+      S.data.investasi = r.investasi;
+      await kv.set('data', S.data);
+      toast('Produk tersimpan');
+      layarProduk(d.id);
+    } catch (err) {
+      if (!(err instanceof GalatJaringan)) throw err;
+      layarFormProduk(p, 'Tidak ada koneksi. Menyimpan produk butuh internet.', d);
+    }
+  };
+}
+
+/** Pilihan rekening untuk transaksi investasi; RDN ikut bila boleh. */
+function opsiKasInvestasi(saldo, pilih, denganRdn) {
+  const rek = (S.data?.rekening || []).filter((r) => String(r.akun).startsWith('10-')).map((r) => ({ akun: r.akun, label: r.label }));
+  if (denganRdn) rek.unshift({ akun: '10-' + AKUN_RDN, label: 'Saldo RDN / Sekuritas' });
+  return rek.map((r) => `<option value="${esc(r.akun)}" ${r.akun === pilih ? 'selected' : ''}>${esc(r.label)} · ${ringkas(saldo[r.akun] || 0)}</option>`).join('');
+}
+
+async function layarTxInvestasi(p, aksi, pesan = '', isi = {}) {
+  const { saldo } = await hitung();
+  const J = p ? JENIS_INVESTASI[p.jenis] : null;
+  const judul = { beli: 'Beli', jual: 'Jual', dividen: 'Dividen', setor: 'Setor ke RDN', tarik: 'Tarik dari RDN' }[aksi] + (p ? ' ' + p.nama : '');
+  const pakaiQty = aksi === 'beli' || aksi === 'jual';
+  const fmt = (n) => (n ? Number(n).toLocaleString('id-ID') : '');
+  const kasBawaan = isi.akunKas || (p?.jenis === 'saham' ? '10-' + AKUN_RDN : S.catat.rekening);
+  layar.innerHTML = `
+    <button class="tautan" id="b-kembali" type="button" style="margin:0 0 8px;padding-left:0">‹ Kembali</button>
+    <h2>${esc(judul)}</h2>
+    ${p && aksi === 'jual' ? `<p class="redup kecil">Dimiliki ${fmtQty(p.posisi.qty, p.jenis)} ${esc(p.satuan)} · nilai buku ${rupiah(p.posisi.biaya)}</p>` : ''}
+    ${pesan ? `<div class="galat">${pesan}</div>` : ''}
+    <form id="f-inv" class="kartu" autocomplete="off">
+      ${pakaiQty ? `<label for="iv-qty">Jumlah (${esc(J.satuan)})</label>
+        <input id="iv-qty" inputmode="decimal" required value="${esc(isi.qty ?? '')}" placeholder="${J.desimal ? 'mis. 1,5' : 'mis. 10'}">` : ''}
+      <label for="iv-nilai">${aksi === 'beli' ? 'Nilai beli' : aksi === 'jual' ? 'Nilai jual' : 'Jumlah'} (Rp${pakaiQty ? ', total sebelum fee' : ''})</label>
+      <input id="iv-nilai" class="nominal" inputmode="numeric" required value="${fmt(isi.nilai)}" placeholder="0">
+      ${pakaiQty ? `<label for="iv-fee">Fee broker / biaya (Rp)</label><input id="iv-fee" inputmode="numeric" value="${fmt(isi.fee)}" placeholder="0">` : ''}
+      <div class="dua">
+        <div><label for="iv-tgl">Tanggal</label><input id="iv-tgl" type="date" required value="${esc(isi.tanggal || [hariIni(), S.data?.setting?.mulai_buku || ''].sort()[1])}" min="${esc(S.data?.setting?.mulai_buku || '')}"></div>
+        <div><label for="iv-kas">${['beli', 'setor'].includes(aksi) ? 'Dari' : 'Masuk ke'}</label>
+          <select id="iv-kas" required>${opsiKasInvestasi(saldo, kasBawaan, !['setor', 'tarik'].includes(aksi))}</select></div>
+      </div>
+      <label for="iv-ket">Keterangan</label>
+      <input id="iv-ket" maxlength="120" value="${esc(isi.keterangan ?? judul)}">
+      <div id="iv-info" class="redup kecil" style="margin-top:10px"></div>
+      <button class="tombol" type="submit" style="margin-top:14px">Simpan</button>
+    </form>`;
+  $('#b-kembali').onclick = () => (p ? layarProduk(p.id) : layarRdn());
+  const bacaQtyInput = () => Number(String($('#iv-qty')?.value || '').replace(/\./g, '').replace(',', '.'));
+  const info = () => {
+    if (aksi !== 'jual') return;
+    const q = bacaQtyInput(), n = bacaNominal($('#iv-nilai').value);
+    if (!(q > 0) || !p.posisi.qty) { $('#iv-info').textContent = ''; return; }
+    const pokok = Math.abs(q - p.posisi.qty) < 1e-9 ? p.posisi.biaya : Math.round(p.posisi.biaya * q / p.posisi.qty);
+    $('#iv-info').textContent = `Harga pokok ${rupiah(pokok)} → ${n - pokok >= 0 ? 'laba' : 'rugi'} ${rupiah(Math.abs(n - pokok))}`;
+  };
+  layar.querySelectorAll('#iv-nilai, #iv-fee').forEach((el) => { el.oninput = () => { const n = bacaNominal(el.value); el.value = n ? n.toLocaleString('id-ID') : ''; info(); }; });
+  if ($('#iv-qty')) $('#iv-qty').oninput = info;
+  $('#f-inv').onsubmit = async (e) => {
+    e.preventDefault();
+    const f = {
+      aksi, produk: p, entitas: '10', client_id: crypto.randomUUID(), posisi: p?.posisi,
+      qty: pakaiQty ? bacaQtyInput() : 0, nilai: bacaNominal($('#iv-nilai').value), fee: $('#iv-fee') ? bacaNominal($('#iv-fee').value) : 0,
+      tanggal: $('#iv-tgl').value, akunKas: $('#iv-kas').value, keterangan: $('#iv-ket').value,
+    };
+    const hasil = buatJurnalInvestasi(f);
+    if (hasil.galat) return layarTxInvestasi(p, aksi, hasil.galat.map(esc).join('<br>'), { ...f, qty: $('#iv-qty')?.value });
+    await masukkanAntrean(hasil.jurnal);
+    if (!f.akunKas.endsWith(AKUN_RDN)) S.catat.rekening = f.akunKas;
+    toast('Tersimpan di HP · mengirim…');
+    const r = await sinkron(S.token);
+    await perbaruiStatusSinkron();
+    if (r.terkirim) { try { await muatData(); } catch { /* lanjut */ } }
+    const tolak = r.ditolak ? 'Transaksi ditolak server; lihat di Catat → Dikirim dari HP ini.' : '';
+    if (p) layarProduk(p.id, tolak); else layarRdn(tolak);
+  };
+}
+
+async function layarRdn(pesan = '') {
+  const { saldo } = await hitung();
+  layar.innerHTML = `
+    <button class="tautan" id="b-kembali" type="button" style="margin:0 0 8px;padding-left:0">‹ Kembali ke Kas</button>
+    <h2>Saldo RDN / Sekuritas</h2>
+    ${pesan ? `<div class="galat">${pesan}</div>` : ''}
+    <div class="kartu utama"><div class="redup kecil">10-${AKUN_RDN}</div><div class="angka">${rupiah(saldo['10-' + AKUN_RDN] || 0)}</div></div>
+    <p class="redup kecil">Uang di RDN yang belum dibelikan saham. Pembelian saham biasanya diambil dari sini; hasil jual dan dividen masuk ke sini.</p>
+    <button class="tombol" id="b-setor" type="button">Setor ke RDN</button>
+    <button class="tombol kedua" id="b-tarik" type="button">Tarik dari RDN</button>
+    <button class="tombol kedua" id="b-mutasirdn" type="button">Lihat mutasi</button>`;
+  $('#b-kembali').onclick = () => layarKas();
+  $('#b-setor').onclick = () => layarTxInvestasi(null, 'setor');
+  $('#b-tarik').onclick = () => layarTxInvestasi(null, 'tarik');
+  $('#b-mutasirdn').onclick = () => layarMutasi('10-' + AKUN_RDN, 'Saldo RDN / Sekuritas');
 }
 
 // ---------- Keluarga: Dinas ----------

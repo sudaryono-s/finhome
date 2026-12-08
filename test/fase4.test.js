@@ -116,3 +116,29 @@ test('ringkas trip: panjar, biaya, SPPD, piutang, sisa/tekor; draf dan batal ben
   assert.deepEqual(r[T], { panjar: 3000000, panjarSisa: 0, biaya: 2700000, sppd: 4000000, piutang: 400000, hasil: 1300000 });
   assert.equal(r['TRIP-LAIN'].hasil, -1);
 });
+
+test('investasi: posisi dari baris bertanda, jual sebagian, batal membalik jumlah, draf diabaikan', () => {
+  const P = 'INV-SAHAM-BBCA';
+  const b = (id, akun, d, k, cat = '') => [id, 1, akun, d, k, 'investasi', P, cat];
+  const baris = [
+    b('J1', '10-1322', 9000000, 0, 'qty:10'), b('J1', '10-1323', 0, 9000000),          // beli 10 lot
+    b('J2', '10-1322', 5000000, 0, 'qty:5'), b('J2', '10-1323', 0, 5000000),            // beli 5 lot (batal)
+    b('J3', '10-1322', 0, 5000000, 'qty:5'), b('J3', '10-1323', 5000000, 0),            // pembalik J2
+    b('J4', '10-1323', 4995000, 0), b('J4', '10-5940', 5000, 0), b('J4', '10-1322', 0, 3600000, 'qty:4'), b('J4', '10-4322', 0, 1400000),
+    b('J5', '10-1323', 120000, 0), b('J5', '10-4321', 0, 120000),                         // dividen
+    b('J6', '10-1322', 1, 0, 'qty:99'),                                                   // draf
+  ];
+  const status = { J1: 'posting', J2: 'batal', J3: 'posting', J4: 'posting', J5: 'posting', J6: 'draf' };
+  assert.deepEqual(plain(S.ringkasInvestasi(baris, status))[P], { qty: 6, biaya: 5400000, laba: 1400000, dividen: 120000 });
+  assert.equal(S.qtyDariCatatan('qty:1.250'), 1.25);
+  assert.deepEqual(plain(S.cekProduk({ id: 'INV-SAHAM-BBCA', jenis: 'saham', nama: 'BCA' })), []);
+  assert.ok(S.cekProduk({ id: 'x', jenis: 'kripto', nama: '' }).length >= 3);
+  const rows = plain(S.pasangProduk([], { id: 'INV-EMAS-ANTAM', jenis: 'emas', nama: 'Antam', harga_pasar: 1500000, tgl_harga: '2026-12-08' }, '10'));
+  assert.deepEqual(rows[0].slice(0, 6), ['INV-EMAS-ANTAM', 'emas', 'Antam', '10-1310', 0, 'gram']);
+  assert.equal(rows[0][8], 1500000);
+});
+
+test('jurnal pembalik membawa catatan baris (jumlah investasi ikut terbalik)', () => {
+  const j = plain(S.jurnalPembalik({ id: 'J1', tanggal: '2026-12-08', entitas: '10' }, [{ akun: '10-1310', debit: 1000, kredit: 0, tag_jenis: 'investasi', tag_nilai: 'INV-EMAS-A', catatan: 'qty:1' }], '2026-12-09', 'c-12345678'));
+  assert.deepEqual(j.baris[0], { akun: '10-1310', debit: 0, kredit: 1000, tag_jenis: 'investasi', tag_nilai: 'INV-EMAS-A', catatan: 'qty:1' });
+});

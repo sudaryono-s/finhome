@@ -97,7 +97,7 @@ function jurnalPembalik(asli, barisAsli, tanggal, clientId) {
     ref: asli.id,
     id_pembalik: asli.id,
     baris: barisAsli.map(function (b) {
-      return { akun: b.akun, debit: Number(b.kredit || 0), kredit: Number(b.debit || 0), tag_jenis: b.tag_jenis, tag_nilai: b.tag_nilai };
+      return { akun: b.akun, debit: Number(b.kredit || 0), kredit: Number(b.debit || 0), tag_jenis: b.tag_jenis, tag_nilai: b.tag_nilai, catatan: b.catatan || '' };
     })
   };
 }
@@ -230,7 +230,7 @@ function bacaJurnal_(id) {
   });
   if (!h) return null;
   h.baris = readRows_('JurnalBaris').filter(function (r) { return r[0] === id; }).map(function (r) {
-    return { akun: r[2], debit: Number(r[3]), kredit: Number(r[4]), tag_jenis: r[5], tag_nilai: r[6] };
+    return { akun: r[2], debit: Number(r[3]), kredit: Number(r[4]), tag_jenis: r[5], tag_nilai: r[6], catatan: r[7] || '' };
   });
   return h;
 }
