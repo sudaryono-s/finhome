@@ -1,6 +1,6 @@
 // Service worker: menyimpan kerangka aplikasi agar bisa dibuka tanpa sinyal.
 // Naikkan VERSI setiap rilis supaya HP mengambil berkas baru.
-const VERSI = 'finhome-0.9.0';
+const VERSI = 'finhome-0.9.1';
 const BERKAS = [
   './',
   './index.html',
@@ -20,7 +20,7 @@ const BERKAS = [
 ];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(VERSI).then((c) => c.addAll(BERKAS)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSI).then((c) => c.addAll(BERKAS.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {

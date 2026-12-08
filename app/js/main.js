@@ -51,7 +51,15 @@ async function perbaruiStatusSinkron() {
 // ---------- mulai ----------
 
 async function mulai() {
-  if ('serviceWorker' in navigator && !MODE_TIRUAN) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if ('serviceWorker' in navigator && !MODE_TIRUAN) {
+    // Versi baru terpasang → muat ulang sekali agar kode baru langsung dipakai.
+    const adaLama = !!navigator.serviceWorker.controller;
+    let dimuat = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (adaLama && !dimuat) { dimuat = true; location.reload(); }
+    });
+    navigator.serviceWorker.register('sw.js').then((r) => r.update()).catch(() => {});
+  }
   S.perangkat = await kv.get('perangkat');
   S.data = await kv.get('data');
   if (!S.perangkat) return layarDaftar();
