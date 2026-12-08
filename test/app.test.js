@@ -110,3 +110,57 @@ test('favorit kategori: urut paling sering, per jenis', async () => {
   assert.deepEqual(favoritKategori(xs, 'masuk'), ['10-4110']);
   assert.deepEqual(favoritKategori([], 'keluar'), []);
 });
+
+test('pinjaman: akun, jurnal angsuran & pinjam, lolos validasi server', async () => {
+  const { akunPinjaman, buatJurnalPinjaman } = await imp('jurnal.js');
+  const coa = [
+    { kode: '10-1211', nama: 'Piutang – Hasna', status: 'Usulan baru' },
+    { kode: '10-1212', nama: 'Piutang – Musriwien (Mbak Wien)', status: 'Usulan baru' },
+    { kode: '10-1219', nama: 'Piutang Pribadi Lain', status: 'Aktif' },
+    { kode: '10-2410', nama: 'Utang – Sriyatun', status: 'Usulan baru' },
+    { kode: '10-2420', nama: '(Dihapus) Utang – Hasna', status: 'Hapus' },
+    { kode: '10-2490', nama: 'Utang Pribadi Lain', status: 'Aktif' },
+  ];
+  assert.deepEqual(akunPinjaman(coa).map((p) => [p.akun, p.nama, p.arah]), [
+    ['10-1211', 'Hasna', 'piutang'], ['10-1212', 'Musriwien (Mbak Wien)', 'piutang'], ['10-2410', 'Sriyatun', 'utang']]);
+  const dasar = { tanggal: '2026-12-08', entitas: '10', client_id: 'uji-pinjaman-1', rekening: '10-1120' };
+  const ringkas = (j) => j.baris.map((b) => [b.akun, b.debit, b.kredit]);
+  const a = buatJurnalPinjaman({ ...dasar, arah: 'utang', aksi: 'bayar', akun: '10-2410', pokok: 1000000, tambahan: 50000 }).jurnal;
+  assert.deepEqual(ringkas(a), [['10-2410', 1000000, 0], ['10-5950', 50000, 0], ['10-1120', 0, 1050000]]);
+  const b = buatJurnalPinjaman({ ...dasar, arah: 'piutang', aksi: 'bayar', akun: '10-1211', pokok: 500000, tambahan: 0 }).jurnal;
+  assert.deepEqual(ringkas(b), [['10-1120', 500000, 0], ['10-1211', 0, 500000]]);
+  const c = buatJurnalPinjaman({ ...dasar, arah: 'piutang', aksi: 'bayar', akun: '10-1212', pokok: 1000000, tambahan: 100000 }).jurnal;
+  assert.deepEqual(ringkas(c), [['10-1120', 1100000, 0], ['10-1212', 0, 1000000], ['10-4930', 0, 100000]]);
+  assert.deepEqual(ringkas(buatJurnalPinjaman({ ...dasar, arah: 'piutang', aksi: 'pinjam', akun: '10-1211', pokok: 2000000 }).jurnal), [['10-1211', 2000000, 0], ['10-1120', 0, 2000000]]);
+  assert.deepEqual(ringkas(buatJurnalPinjaman({ ...dasar, arah: 'utang', aksi: 'pinjam', akun: '10-2410', pokok: 3000000 }).jurnal), [['10-1120', 3000000, 0], ['10-2410', 0, 3000000]]);
+  assert.ok(buatJurnalPinjaman({ ...dasar, arah: 'utang', aksi: 'pinjam', akun: '10-2410', pokok: 1, tambahan: 5 }).galat);
+  assert.ok(buatJurnalPinjaman({ ...dasar, arah: 'utang', aksi: 'bayar', akun: '10-2410', pokok: 0 }).galat);
+  // lolos validasi server
+  const S = require('./load').loadServer();
+  const akun = {};
+  for (const k of ['10-1120', '10-1211', '10-1212', '10-2410', '10-5950', '10-4930']) akun[k] = { status: 'Usulan baru' };
+  const ctx = { akun, periode: { '2026-12': 'buka' }, mulai_buku: '2026-12-01', user: { email: 'a@x', peran: 'Admin', entitas_boleh: ['10'], aktif: true } };
+  for (const j of [a, b, c]) assert.deepEqual(JSON.parse(JSON.stringify(S.validateJurnal(j, ctx))), []);
+});
+
+test('kartu pinjaman: sisa, sisa bulan, jatuh tempo, terlambat', async () => {
+  const { kartuPinjaman, gerakBulan } = await imp('jurnal.js');
+  const akun = [{ akun: '10-2410', nama: 'Sriyatun', arah: 'utang' }, { akun: '10-1211', nama: 'Hasna', arah: 'piutang' }];
+  const jadwal = [
+    { kode_akun: '10-2410', angsuran: 1000000, jatuh_tempo_hari: 10, status: 'aktif' },
+    { kode_akun: '10-1211', angsuran: 500000, jatuh_tempo_hari: 5, status: 'aktif' },
+  ];
+  const saldo = { '10-2410': 4500000, '10-1211': 1000000 };
+  const gerak = gerakBulan([['2026-12', '10-1211', 0, 500000, 1000000], ['2026-11', '10-2410', 1000000, 0, 0]], [], '2026-12');
+  const [s, h] = kartuPinjaman(akun, saldo, jadwal, gerak, '2026-12-08');
+  assert.equal(s.bulanLagi, 5);
+  assert.equal(s.jatuhTempo, '2026-12-10');
+  assert.equal(s.terlambat, false);
+  assert.equal(h.bulanLagi, 2);
+  assert.equal(h.jatuhTempo, '2027-01-05');
+  assert.equal(h.bayarBulanIni, 500000);
+  const [s2] = kartuPinjaman(akun, saldo, jadwal, {}, '2026-12-15');
+  assert.equal(s2.terlambat, true);
+  const [s3] = kartuPinjaman(akun, { '10-2410': 0 }, jadwal, {}, '2026-12-15');
+  assert.equal(s3.jatuhTempo, null);
+});

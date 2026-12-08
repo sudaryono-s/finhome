@@ -75,7 +75,7 @@ async function tiruan(aksi, data, token) {
     const rekening = coa.filter((a) => a.sub === 'Kas & bank' && !/-1190$/.test(a.kode))
       .map((a, i) => ({ akun: a.kode, label: a.nama, entitas: a.kode.slice(0, 2), urutan: i + 1 }));
     const periode = ['2026-12', ...Array.from({ length: 12 }, (_, i) => '2027-' + String(i + 1).padStart(2, '0'))].map((p) => ({ periode: p, status: 'buka' }));
-    return { ok: true, versi: 'tiruan', user, coa, rekening, setting: { mulai_buku: MULAI_TIRUAN }, periode, saldo: T.saldo };
+    return { ok: true, versi: 'tiruan', user, coa, rekening, setting: { mulai_buku: MULAI_TIRUAN }, periode, saldo: T.saldo, pinjaman: T.pinjaman || [] };
   }
   const coa = await muatCoaTiruan();
   const normal = Object.fromEntries(coa.map((a) => [a.kode, a.normal]));
@@ -99,6 +99,13 @@ async function tiruan(aksi, data, token) {
     return { ok: true, jurnal: [{ id, status: 'posting', client_id: j.client_id }] };
   };
   if (aksi === 'postJurnal') return posting(data.jurnal);
+  if (aksi === 'simpanJadwalPinjaman') {
+    if (!(data.jatuh_tempo_hari >= 1 && data.jatuh_tempo_hari <= 28)) return { ok: false, galat: ['Tanggal jatuh tempo harus 1–28'] };
+    const baru = { id: 'PJ-' + data.kode_akun, jenis: data.kode_akun[3] === '1' ? 'piutang' : 'utang', ...data };
+    T.pinjaman = [...(T.pinjaman || []).filter((x) => x.kode_akun !== data.kode_akun), baru];
+    simpanT();
+    return { ok: true, pinjaman: T.pinjaman };
+  }
   if (aksi === 'batalJurnal') {
     const a = T.jurnal.find((x) => x.id === data.id);
     if (!a || a.status !== 'posting') return { ok: false, galat: ['Hanya jurnal berstatus posting yang bisa dibatalkan'] };

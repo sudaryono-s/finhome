@@ -131,3 +131,79 @@ export function favoritKategori(jurnals, jenis, n = 6) {
   }
   return Object.entries(hitung).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, n).map(([k]) => k);
 }
+
+// ---------- Pinjaman pribadi (Fase 4.4) ----------
+
+export const AKUN_TAMBAHAN = { utang: '-5950', piutang: '-4930' };
+
+/** Akun pinjaman pribadi Keluarga: piutang 121x (kecuali 1219 lain-lain) dan utang 24xx (kecuali 2490). */
+export function akunPinjaman(coa, entitas = '10') {
+  return coa
+    .filter((a) => a.kode.startsWith(entitas + '-') && a.status !== 'Hapus')
+    .filter((a) => /^\d{2}-121[0-8]$/.test(a.kode) || /^\d{2}-24[0-8]\d$/.test(a.kode))
+    .map((a) => ({ akun: a.kode, nama: String(a.nama).split('–').pop().trim(), arah: kelompok(a.kode) === '1' ? 'piutang' : 'utang' }));
+}
+
+/**
+ * Kartu per orang: sisa (dari saldo), jadwal (tab Pinjaman), sudah bayar bulan ini, jatuh tempo berikut.
+ * gerakBulanIni = {akun: {debit, kredit}} gerak bulan berjalan (server + antrean).
+ */
+export function kartuPinjaman(akunList, saldo, jadwal, gerakBulanIni, hari) {
+  return akunList.map((p) => {
+    const j = jadwal.find((x) => x.kode_akun === p.akun && x.status !== 'lunas') || null;
+    const sisa = saldo[p.akun] || 0;
+    const g = gerakBulanIni[p.akun] || { debit: 0, kredit: 0 };
+    const bayarBulanIni = p.arah === 'utang' ? g.debit : g.kredit;
+    const out = { ...p, sisa, jadwal: j, bayarBulanIni, bulanLagi: null, jatuhTempo: null, terlambat: false };
+    if (j && Number(j.angsuran) > 0 && sisa > 0) {
+      out.bulanLagi = Math.ceil(sisa / Number(j.angsuran));
+      const tgl = Math.min(Math.max(Number(j.jatuh_tempo_hari) || 1, 1), 28);
+      const [y, m, d] = hari.split('-').map(Number);
+      const lunasBulanIni = bayarBulanIni >= Number(j.angsuran);
+      const bulanDepan = lunasBulanIni;
+      const t = new Date(Date.UTC(y, m - 1 + (bulanDepan ? 1 : 0), tgl));
+      out.jatuhTempo = t.toISOString().slice(0, 10);
+      out.terlambat = !lunasBulanIni && d > tgl;
+    }
+    return out;
+  });
+}
+
+/**
+ * Jurnal pinjaman. f = { arah: 'utang'|'piutang', aksi: 'bayar'|'pinjam', akun, rekening, pokok, tambahan,
+ *   tanggal, keterangan, entitas, client_id }.
+ * utang+bayar: D utang, D 5950 (tambahan), K rekening · utang+pinjam: D rekening, K utang
+ * piutang+bayar: D rekening, K piutang, K 4930 (tambahan) · piutang+pinjam: D piutang, K rekening
+ */
+export function buatJurnalPinjaman(f) {
+  const g = [];
+  const pokok = Number(f.pokok), tambahan = Number(f.tambahan || 0);
+  if (!Number.isInteger(pokok) || pokok <= 0) g.push('Pokok harus lebih dari 0');
+  if (!Number.isInteger(tambahan) || tambahan < 0) g.push('Tambahan tidak boleh negatif');
+  if (tambahan && f.aksi !== 'bayar') g.push('Tambahan hanya untuk pembayaran angsuran');
+  if (!f.rekening) g.push('Pilih rekening');
+  if (!f.akun) g.push('Akun pinjaman kosong');
+  if (!['utang', 'piutang'].includes(f.arah) || !['bayar', 'pinjam'].includes(f.aksi)) g.push('Jenis pinjaman tidak dikenal');
+  if (g.length) return { galat: g };
+  const D = (akun, n) => ({ akun, debit: n, kredit: 0, tag_jenis: '', tag_nilai: '' });
+  const K = (akun, n) => ({ akun, debit: 0, kredit: n, tag_jenis: '', tag_nilai: '' });
+  const ent = f.entitas || f.akun.slice(0, 2);
+  const tamb = ent + AKUN_TAMBAHAN[f.arah];
+  let baris;
+  if (f.arah === 'utang' && f.aksi === 'bayar') baris = [D(f.akun, pokok), ...(tambahan ? [D(tamb, tambahan)] : []), K(f.rekening, pokok + tambahan)];
+  else if (f.arah === 'utang') baris = [D(f.rekening, pokok), K(f.akun, pokok)];
+  else if (f.aksi === 'bayar') baris = [D(f.rekening, pokok + tambahan), K(f.akun, pokok), ...(tambahan ? [K(tamb, tambahan)] : [])];
+  else baris = [D(f.akun, pokok), K(f.rekening, pokok)];
+  return {
+    jurnal: { client_id: f.client_id, tanggal: f.tanggal, entitas: ent, jenis: 'pinjaman', keterangan: (f.keterangan || '').trim(), baris },
+  };
+}
+
+/** Gerak debit/kredit bulan tertentu per akun, dari tab Saldo + jurnal antrean. */
+export function gerakBulan(saldoRows, antreanJurnal, bulan) {
+  const out = {};
+  const tambah = (akun, d, k) => { const x = (out[akun] ||= { debit: 0, kredit: 0 }); x.debit += Number(d) || 0; x.kredit += Number(k) || 0; };
+  for (const [p, akun, d, k] of saldoRows) if (p === bulan) tambah(akun, d, k);
+  for (const j of antreanJurnal) if (String(j.tanggal).slice(0, 7) === bulan) for (const b of j.baris || []) tambah(b.akun, b.debit, b.kredit);
+  return out;
+}

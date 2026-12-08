@@ -164,7 +164,7 @@ Kode server ada di folder `server/` dan dikirim ke Apps Script dengan `npm run p
   - Kode trip, panjar (10-2230), dan biaya 61xx.
   - SPPD dicatat bruto ke 10-4150 dan 10-4160, dengan piutang 10-1250.
   - Kartu per trip menampilkan sisa atau tekor.
-- [ ] 4.4 **Pinjaman:**
+- [x] 4.4 **Pinjaman:** (app 0.6.0: kartu di Kas, catat angsuran/pinjaman, jadwal & jatuh tempo; sisa sebelum 1 Des diisi saat saldo awal Fase 5)
   - Kartu utang Sriyatun (10-2410): kita yang mengangsur; tambahan di atas pokok ke 10-5950.
   - Kartu piutang Hasna (10-1211) dan Musriwien/Mbak Wien (10-1212), dengan jadwal angsuran; tambahan di atas pokok ke 10-4930.
 - [ ] 4.5 **Investasi:** emas (10-1310, gram), reksa dana (10-1321, unit), saham (10-1322, lot), saldo RDN (10-1323)

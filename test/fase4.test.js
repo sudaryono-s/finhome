@@ -68,3 +68,20 @@ test('mutasi: saldo berjalan, draf diabaikan, batal dan pembaliknya saling hapus
   assert.equal(m.akhir, 868000);
   assert.equal(S.hitungMutasi(baris, '2026-12', 0, 'Kredit').akhir, 132000);
 });
+
+test('jadwal pinjaman: validasi dan satu jadwal per akun', () => {
+  const info = { '10-2410': { status: 'Usulan baru' }, '10-1211': { status: 'Aktif' }, '10-2420': { status: 'Hapus' }, '10-1120': { status: 'Aktif' } };
+  const ok = { kode_akun: '10-2410', pokok: 6000000, angsuran: 1000000, jatuh_tempo_hari: 10, mulai: '2026-12-01' };
+  assert.deepEqual(plain(S.cekJadwalPinjaman(ok, info)), []);
+  assert.match(plain(S.cekJadwalPinjaman({ ...ok, kode_akun: '10-1120' }, info))[0], /bukan akun pinjaman/);
+  assert.match(plain(S.cekJadwalPinjaman({ ...ok, kode_akun: '10-2420' }, info))[0], /Hapus/);
+  assert.match(plain(S.cekJadwalPinjaman({ ...ok, jatuh_tempo_hari: 31 }, info))[0], /1–28/);
+  assert.match(plain(S.cekJadwalPinjaman({ ...ok, angsuran: -5 }, info))[0], /angsuran/);
+  let rows = plain(S.pasangJadwalPinjaman([], ok));
+  assert.deepEqual(rows[0].slice(0, 4), ['PJ-10-2410', '', 'utang', '10-2410']);
+  rows = plain(S.pasangJadwalPinjaman(rows, { kode_akun: '10-1211', pokok: 2000000, angsuran: 500000, jatuh_tempo_hari: 5 }));
+  rows = plain(S.pasangJadwalPinjaman(rows, { ...ok, angsuran: 750000 }));
+  assert.equal(rows.length, 2);
+  assert.equal(rows[0][5], 750000);
+  assert.equal(rows[1][2], 'piutang');
+});

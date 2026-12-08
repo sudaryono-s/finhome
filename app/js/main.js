@@ -1,7 +1,7 @@
 // FinHome PWA: alur layar dan status aplikasi.
 import { VERSI_APP, KUNCI_MENIT, TAMPIL_DETIK, MODE_TIRUAN } from './config.js';
 import { rupiah, ringkas, bacaNominal, hariIni, tanggalPendek } from './format.js';
-import { NAMA_ENTITAS, isRekening, kategoriUntuk, buatJurnal, saldoTerakhir, ringkasan, labaRugi, favoritKategori } from './jurnal.js';
+import { NAMA_ENTITAS, isRekening, kategoriUntuk, buatJurnal, saldoTerakhir, ringkasan, labaRugi, favoritKategori, akunPinjaman, kartuPinjaman, buatJurnalPinjaman, gerakBulan } from './jurnal.js';
 import { kv, antrean, terkirim, hapusSemua } from './db.js';
 import { pinValid, kunciToken, bukaToken } from './kunci.js';
 import { panggil, GalatJaringan } from './api.js';
@@ -523,11 +523,169 @@ async function layarKas() {
         <div class="nilai ${(saldo[r.akun] || 0) < 0 ? 'min' : ''}">${rupiah(saldo[r.akun] || 0)} ›</div>
       </div>`).join('') || '<p class="redup kecil">Belum ada rekening.</p>'}
     </div>
-    <p class="redup kecil">Ketuk rekening untuk melihat mutasinya. Saldo termasuk transaksi yang belum terkirim.</p>`;
+    <p class="redup kecil">Ketuk rekening untuk melihat mutasinya. Saldo termasuk transaksi yang belum terkirim.</p>
+    <h3>Pinjaman pribadi</h3>
+    <div class="kartu daftar-tx" id="daftar-pinjaman">
+      ${(await kartuPinjamanKini(ent)).map((p) => `<div class="tx ketuk" data-pj="${esc(p.akun)}">
+        <div><div class="ket">${esc(p.nama)}<span class="lencana ${p.terlambat ? 'ditolak' : ''}">${p.arah === 'utang' ? 'kita berutang' : 'berutang ke kita'}</span></div>
+          <div class="sub">${p.jatuhTempo ? `${p.terlambat ? 'Lewat jatuh tempo' : 'Jatuh tempo'} ${tanggalPendek(p.jatuhTempo)} · ${rupiah(p.jadwal.angsuran)}/bln` : p.jadwal ? 'Lunas' : 'Jadwal belum diatur'}</div></div>
+        <div class="nilai">${rupiah(p.sisa)} ›</div>
+      </div>`).join('') || '<p class="redup kecil">Tidak ada akun pinjaman.</p>'}
+    </div>`;
   pasangSegmenKeluarga();
   $('#daftar-kas').onclick = (e) => {
     const a = e.target.closest('[data-akun]')?.dataset.akun;
     if (a) layarMutasi(a, daftar.find((r) => r.akun === a)?.label || a);
+  };
+  $('#daftar-pinjaman').onclick = (e) => {
+    const a = e.target.closest('[data-pj]')?.dataset.pj;
+    if (a) layarPinjaman(a);
+  };
+}
+
+// ---------- Keluarga: Pinjaman pribadi ----------
+
+async function kartuPinjamanKini(ent) {
+  const { coa, saldo } = await hitung();
+  const antre = (await antrean.semua()).filter((x) => x.status === 'antre').map((x) => x.jurnal);
+  const gerak = gerakBulan(S.data?.saldo || [], antre, hariIni().slice(0, 7));
+  return kartuPinjaman(akunPinjaman(coa, ent), saldo, S.data?.pinjaman || [], gerak, hariIni());
+}
+
+async function layarPinjaman(akun, pesan = '') {
+  const ent = akun.slice(0, 2);
+  const p = (await kartuPinjamanKini(ent)).find((x) => x.akun === akun);
+  if (!p) return layarKas();
+  const u = S.data?.user || {};
+  const bolehTulis = u.peran !== 'Lihat' && (u.entitas || []).includes(ent);
+  const bolehAtur = u.peran === 'Admin' || u.peran === 'Pengelola';
+  const j = p.jadwal;
+  const utang = p.arah === 'utang';
+  layar.innerHTML = `
+    <button class="tautan" id="b-kembali" type="button" style="margin:0 0 8px;padding-left:0">‹ Kembali ke Kas</button>
+    <h2>${esc(p.nama)}</h2>
+    ${pesan ? `<div class="galat">${pesan}</div>` : ''}
+    <div class="kartu utama">
+      <div class="redup kecil">${utang ? 'Sisa utang kita' : 'Sisa piutang (mereka berutang)'}</div>
+      <div class="angka">${rupiah(p.sisa)}</div>
+      <div class="redup kecil" style="margin-top:6px">${p.akun}${p.bayarBulanIni ? ` · ${utang ? 'dibayar' : 'diterima'} bulan ini ${rupiah(p.bayarBulanIni)}` : ''}</div>
+    </div>
+    ${p.terlambat ? `<div class="galat">Angsuran bulan ini belum ${utang ? 'dibayar' : 'diterima'}; jatuh tempo tanggal ${j.jatuh_tempo_hari}.</div>` : ''}
+    <div class="kartu">
+      ${j ? `
+        <div class="baris"><span class="redup">Pokok awal</span><span class="nilai">${rupiah(j.pokok)}</span></div>
+        <div class="baris"><span class="redup">Angsuran per bulan</span><span class="nilai">${rupiah(j.angsuran)}</span></div>
+        <div class="baris"><span class="redup">Jatuh tempo</span><span class="nilai">tiap tanggal ${j.jatuh_tempo_hari}</span></div>
+        <div class="baris"><span class="redup">Berikutnya</span><span class="nilai">${p.jatuhTempo ? tanggalPendek(p.jatuhTempo) : '-'}</span></div>
+        <div class="baris"><span class="redup">Perkiraan sisa</span><span class="nilai">${p.bulanLagi ? p.bulanLagi + ' bulan' : '-'}</span></div>
+        ${j.catatan ? `<div class="baris"><span class="redup">Catatan</span><span class="nilai">${esc(j.catatan)}</span></div>` : ''}`
+        : '<p class="redup kecil" style="margin:0">Jadwal angsuran belum diatur.</p>'}
+    </div>
+    ${p.sisa === 0 && !j ? '<div class="info">Saldo masih 0. Sisa pinjaman sebelum 1 Des 2026 diisi lewat saldo awal (Fase 5), atau catat dengan tombol di bawah.</div>' : ''}
+    ${bolehTulis ? `
+      <button class="tombol" id="b-bayar" type="button">${utang ? 'Catat angsuran kita' : 'Catat cicilan diterima'}</button>
+      <button class="tombol kedua" id="b-pinjam" type="button">${utang ? 'Catat tambahan utang (uang diterima)' : 'Catat pinjaman baru (uang diberikan)'}</button>` : ''}
+    ${bolehAtur ? '<button class="tombol kedua" id="b-jadwal" type="button">Atur jadwal angsuran</button>' : ''}
+    <button class="tombol kedua" id="b-mutasi" type="button">Lihat mutasi</button>`;
+  $('#b-kembali').onclick = () => layarKas();
+  $('#b-mutasi').onclick = () => layarMutasi(akun, p.nama);
+  if ($('#b-bayar')) $('#b-bayar').onclick = () => layarCatatPinjaman(p, 'bayar');
+  if ($('#b-pinjam')) $('#b-pinjam').onclick = () => layarCatatPinjaman(p, 'pinjam');
+  if ($('#b-jadwal')) $('#b-jadwal').onclick = () => layarJadwalPinjaman(p);
+}
+
+async function layarCatatPinjaman(p, aksi, pesan = '', isi = {}) {
+  const ent = p.akun.slice(0, 2);
+  const { saldo } = await hitung();
+  const rek = (S.data?.rekening || []).filter((r) => String(r.akun).startsWith(ent + '-'));
+  const utang = p.arah === 'utang';
+  const bayar = aksi === 'bayar';
+  const judul = bayar ? (utang ? `Angsuran ke ${p.nama}` : `Cicilan dari ${p.nama}`) : (utang ? `Tambahan utang dari ${p.nama}` : `Pinjaman ke ${p.nama}`);
+  const pokokBawaan = isi.pokok ?? (bayar && p.jadwal ? Math.min(p.jadwal.angsuran, p.sisa > 0 ? p.sisa : p.jadwal.angsuran) : '');
+  const keluarUang = (utang && bayar) || (!utang && !bayar);
+  layar.innerHTML = `
+    <button class="tautan" id="b-kembali" type="button" style="margin:0 0 8px;padding-left:0">‹ Kembali</button>
+    <h2>${esc(judul)}</h2>
+    ${pesan ? `<div class="galat">${pesan}</div>` : ''}
+    <form id="f-pj" class="kartu" autocomplete="off">
+      <label for="pj-pokok">${bayar ? 'Pokok' : 'Jumlah'} (Rp)</label>
+      <input id="pj-pokok" class="nominal" inputmode="numeric" required value="${pokokBawaan ? Number(pokokBawaan).toLocaleString('id-ID') : ''}" placeholder="0">
+      ${bayar ? `<label for="pj-tamb">Tambahan di atas pokok (Rp, bila ada)</label>
+        <input id="pj-tamb" inputmode="numeric" value="${isi.tambahan ? Number(isi.tambahan).toLocaleString('id-ID') : ''}" placeholder="0">` : ''}
+      <div class="dua">
+        <div><label for="pj-tgl">Tanggal</label><input id="pj-tgl" type="date" required value="${esc(isi.tanggal || [hariIni(), S.data?.setting?.mulai_buku || ''].sort()[1])}" min="${esc(S.data?.setting?.mulai_buku || '')}"></div>
+        <div><label for="pj-rek">${keluarUang ? 'Dari' : 'Masuk ke'} rekening</label>
+          <select id="pj-rek" required>${rek.map((r) => `<option value="${esc(r.akun)}" ${r.akun === (isi.rekening || S.catat.rekening) ? 'selected' : ''}>${esc(r.label)} · ${ringkas(saldo[r.akun] || 0)}</option>`).join('')}</select></div>
+      </div>
+      <label for="pj-ket">Keterangan</label>
+      <input id="pj-ket" maxlength="120" value="${esc(isi.keterangan ?? judul)}">
+      ${bayar && p.sisa > 0 ? `<p class="redup kecil" style="margin:10px 0 0">Sisa sebelum transaksi ini: ${rupiah(p.sisa)}</p>` : ''}
+      <button class="tombol" type="submit" style="margin-top:14px">Simpan</button>
+    </form>`;
+  $('#b-kembali').onclick = () => layarPinjaman(p.akun);
+  const rapikan = (e) => { const n = bacaNominal(e.target.value); e.target.value = n ? n.toLocaleString('id-ID') : ''; };
+  $('#pj-pokok').oninput = rapikan;
+  if ($('#pj-tamb')) $('#pj-tamb').oninput = rapikan;
+  $('#f-pj').onsubmit = async (e) => {
+    e.preventDefault();
+    const f = {
+      arah: p.arah, aksi, akun: p.akun, entitas: ent, client_id: crypto.randomUUID(),
+      pokok: bacaNominal($('#pj-pokok').value), tambahan: $('#pj-tamb') ? bacaNominal($('#pj-tamb').value) : 0,
+      tanggal: $('#pj-tgl').value, rekening: $('#pj-rek').value, keterangan: $('#pj-ket').value,
+    };
+    if (bayar && p.sisa > 0 && f.pokok > p.sisa && !confirm(`Pokok ${rupiah(f.pokok)} melebihi sisa ${rupiah(p.sisa)}. Tetap simpan?`)) return;
+    const hasil = buatJurnalPinjaman(f);
+    if (hasil.galat) return layarCatatPinjaman(p, aksi, hasil.galat.map(esc).join('<br>'), f);
+    await masukkanAntrean(hasil.jurnal);
+    S.catat.rekening = f.rekening;
+    toast('Tersimpan di HP · mengirim…');
+    await layarPinjaman(p.akun);
+    jalankanSinkron(false);
+  };
+}
+
+function layarJadwalPinjaman(p, pesan = '') {
+  const j = p.jadwal || {};
+  layar.innerHTML = `
+    <button class="tautan" id="b-kembali" type="button" style="margin:0 0 8px;padding-left:0">‹ Kembali</button>
+    <h2>Jadwal · ${esc(p.nama)}</h2>
+    ${pesan ? `<div class="galat">${pesan}</div>` : ''}
+    <form id="f-jadwal" class="kartu" autocomplete="off">
+      <label for="jd-pokok">Pokok awal pinjaman (Rp)</label>
+      <input id="jd-pokok" inputmode="numeric" value="${j.pokok ? j.pokok.toLocaleString('id-ID') : ''}" placeholder="0">
+      <label for="jd-ang">Angsuran per bulan (Rp)</label>
+      <input id="jd-ang" inputmode="numeric" required value="${j.angsuran ? j.angsuran.toLocaleString('id-ID') : ''}" placeholder="0">
+      <div class="dua">
+        <div><label for="jd-hari">Jatuh tempo tiap tanggal</label><input id="jd-hari" type="number" min="1" max="28" required value="${esc(j.jatuh_tempo_hari || 10)}"></div>
+        <div><label for="jd-mulai">Mulai</label><input id="jd-mulai" type="date" value="${esc(j.mulai || '')}"></div>
+      </div>
+      <label for="jd-status">Status</label>
+      <select id="jd-status"><option value="aktif" ${j.status !== 'lunas' ? 'selected' : ''}>Aktif</option><option value="lunas" ${j.status === 'lunas' ? 'selected' : ''}>Lunas</option></select>
+      <label for="jd-cat">Catatan</label>
+      <input id="jd-cat" maxlength="200" value="${esc(j.catatan || '')}" placeholder="mis. kesepakatan, jumlah kali angsuran">
+      <p class="redup kecil" style="margin:10px 0 0">Sisa pinjaman dihitung dari transaksi, bukan dari isian ini. Jadwal dipakai untuk pengingat jatuh tempo.</p>
+      <button class="tombol" type="submit" style="margin-top:14px">Simpan jadwal</button>
+    </form>`;
+  $('#b-kembali').onclick = () => layarPinjaman(p.akun);
+  for (const id of ['#jd-pokok', '#jd-ang']) $(id).oninput = (e) => { const n = bacaNominal(e.target.value); e.target.value = n ? n.toLocaleString('id-ID') : ''; };
+  $('#f-jadwal').onsubmit = async (e) => {
+    e.preventDefault();
+    const b = e.submitter; b.disabled = true; b.textContent = 'Menyimpan…';
+    const d = {
+      kode_akun: p.akun, pokok: bacaNominal($('#jd-pokok').value), angsuran: bacaNominal($('#jd-ang').value),
+      jatuh_tempo_hari: Number($('#jd-hari').value), mulai: $('#jd-mulai').value, status: $('#jd-status').value, catatan: $('#jd-cat').value.trim(),
+    };
+    try {
+      const r = await panggil('simpanJadwalPinjaman', d, S.token);
+      if (!r.ok) return layarJadwalPinjaman(p, [].concat(r.galat).map(esc).join('<br>'));
+      S.data.pinjaman = r.pinjaman;
+      await kv.set('data', S.data);
+      toast('Jadwal tersimpan');
+      layarPinjaman(p.akun);
+    } catch (err) {
+      if (!(err instanceof GalatJaringan)) throw err;
+      layarJadwalPinjaman(p, 'Tidak ada koneksi. Menyimpan jadwal butuh internet.');
+    }
   };
 }
 
