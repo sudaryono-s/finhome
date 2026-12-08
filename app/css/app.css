@@ -141,3 +141,5 @@ input.nominal { font-size: 22px; font-weight: 700; font-variant-numeric: tabular
 .chip-baris { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
 .chip { border: 1px solid var(--garis-kuat); background: var(--kartu); border-radius: 999px; padding: 5px 11px; font-size: 13px; cursor: pointer; }
 .chip.aktif { background: var(--hijau-muda); border-color: var(--hijau); color: var(--hijau-tua); font-weight: 600; }
+.segmen.lima { grid-template-columns: repeat(5, 1fr); }
+.segmen.lima button { font-size: 13px; padding: 9px 0; }

@@ -1,7 +1,7 @@
 // FinHome PWA: alur layar dan status aplikasi.
 import { VERSI_APP, KUNCI_MENIT, TAMPIL_DETIK, MODE_TIRUAN } from './config.js';
 import { rupiah, ringkas, bacaNominal, hariIni, tanggalPendek } from './format.js';
-import { NAMA_ENTITAS, isRekening, kategoriUntuk, buatJurnal, saldoTerakhir, ringkasan, labaRugi, favoritKategori, akunPinjaman, kartuPinjaman, buatJurnalPinjaman, gerakBulan } from './jurnal.js';
+import { NAMA_ENTITAS, isRekening, kategoriUntuk, buatJurnal, saldoTerakhir, ringkasan, labaRugi, favoritKategori, akunPinjaman, kartuPinjaman, buatJurnalPinjaman, gerakBulan, buatJurnalDinas, kodeTrip } from './jurnal.js';
 import { kv, antrean, terkirim, hapusSemua } from './db.js';
 import { pinValid, kunciToken, bukaToken } from './kunci.js';
 import { panggil, GalatJaringan } from './api.js';
@@ -323,7 +323,7 @@ async function layarBeranda() {
 
 // ---------- Keluarga: catat + riwayat ----------
 
-const SUB_KELUARGA = [['catat', 'Catat'], ['kas', 'Kas'], ['riwayat', 'Riwayat'], ['laporan', 'Laporan']];
+const SUB_KELUARGA = [['catat', 'Catat'], ['kas', 'Kas'], ['riwayat', 'Riwayat'], ['dinas', 'Dinas'], ['laporan', 'Laporan']];
 const NAMA_BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 const namaBulan = (b) => NAMA_BULAN[Number(b.slice(5, 7)) - 1] + ' ' + b.slice(0, 4);
 const geserBulan = (b, n) => {
@@ -334,7 +334,7 @@ const bulanMulai = () => (S.data?.setting?.mulai_buku || '2026-12-01').slice(0, 
 const bulanIni = () => [hariIni().slice(0, 7), bulanMulai()].sort()[1];
 
 function segmenKeluarga() {
-  return `<div class="segmen empat" id="subk">
+  return `<div class="segmen lima" id="subk">
     ${SUB_KELUARGA.map(([k, t]) => `<button type="button" data-k="${k}" class="${S.subK === k ? 'aktif' : ''}">${t}</button>`).join('')}
   </div>`;
 }
@@ -371,7 +371,23 @@ async function layarKeluarga(pesan = '') {
   if (S.subK === 'kas') return layarKas();
   if (S.subK === 'riwayat') return layarRiwayat();
   if (S.subK === 'laporan') return layarLaporan();
+  if (S.subK === 'dinas') return layarDinas();
   return layarCatat(pesan);
+}
+
+const RUMAH = ['Rumah 1', 'Rumah 2', 'Rumah 3', 'Rumah 4', 'Rumah 5'];
+
+/** Isian tanda: daftar trip / rumah bila jenisnya dipilih, selain itu teks bebas. */
+function isiTanda(c) {
+  if (c.tag_jenis === 'trip') {
+    const trips = (S.data?.trip || []).slice().sort((a, b) => (a.status === 'berjalan' ? 0 : 1) - (b.status === 'berjalan' ? 0 : 1));
+    if (!trips.length) return '<input id="c-tagn" maxlength="40" value="' + esc(c.tag_nilai || '') + '" placeholder="Buat trip dulu di Dinas">';
+    return `<select id="c-tagn" required><option value="">Pilih trip…</option>${trips.map((t) => `<option value="${esc(t.kode_trip)}" ${t.kode_trip === c.tag_nilai ? 'selected' : ''}>${esc(t.tujuan)} · ${esc(t.kode_trip)}${t.status === 'selesai' ? ' (selesai)' : ''}</option>`).join('')}</select>`;
+  }
+  if (c.tag_jenis === 'rumah') {
+    return `<select id="c-tagn" required><option value="">Pilih rumah…</option>${RUMAH.map((r) => `<option ${r === c.tag_nilai ? 'selected' : ''}>${r}</option>`).join('')}</select>`;
+  }
+  return `<input id="c-tagn" maxlength="40" value="${esc(c.tag_nilai || '')}" placeholder="${c.tag_jenis ? 'mis. nama kontak' : '-'}" ${c.tag_jenis ? '' : 'disabled'}>`;
 }
 
 async function layarCatat(pesan = '') {
@@ -417,7 +433,7 @@ async function layarCatat(pesan = '') {
           <select id="c-tagj"><option value="">Tidak ada</option>
             ${[['rumah', 'Rumah'], ['trip', 'Trip dinas'], ['kontak', 'Kontak']].map(([v, t]) => `<option value="${v}" ${c.tag_jenis === v ? 'selected' : ''}>${t}</option>`).join('')}
           </select></div>
-        <div><label for="c-tagn">Isi tanda</label><input id="c-tagn" maxlength="40" value="${esc(c.tag_nilai || '')}" placeholder="mis. Rumah 2 / SBY-0107"></div>
+        <div><label for="c-tagn">Isi tanda</label>${isiTanda(c)}</div>
       </div>
       <div style="margin-top:14px"><button class="tombol" type="submit" ${bolehTulis ? '' : 'disabled'}>Simpan</button></div>
     </form>
@@ -430,7 +446,7 @@ async function layarCatat(pesan = '') {
     c.rekening = $('#c-rek').value;
     if (c.jenis === 'pindah') c.rekening_tujuan = $('#c-tujuan').value; else c.kategori = $('#c-kat').value;
     c.keterangan = $('#c-ket').value;
-    c.tag_jenis = $('#c-tagj').value; c.tag_nilai = $('#c-tagn').value.trim();
+    c.tag_jenis = $('#c-tagj').value; c.tag_nilai = ($('#c-tagn')?.value || '').trim();
   };
   pasangSegmenKeluarga();
   $('#jenis').onclick = (e) => {
@@ -438,6 +454,7 @@ async function layarCatat(pesan = '') {
     if (!j) return;
     simpanForm(); c.jenis = j; c.kategori = ''; layarKeluarga();
   };
+  $('#c-tagj').onchange = () => { simpanForm(); c.tag_nilai = ''; layarKeluarga(); };
   if ($('#fav')) $('#fav').onclick = (e) => {
     const k = e.target.closest('button')?.dataset.kat;
     if (!k) return;
@@ -752,7 +769,7 @@ async function layarRiwayat() {
           const lawan = j.jenis === 'masuk' ? j.baris[1]?.akun : j.baris[0]?.akun;
           const lenc = j.status === 'batal' ? '<span class="lencana ditolak">batal</span>'
             : j.status === 'draf' ? '<span class="lencana antre">draf</span>'
-              : j.jenis === 'pembalik' ? '<span class="lencana">pembalik</span>' : '';
+              : j.id_pembalik ? '<span class="lencana">pembalik</span>' : '';
           return `<div class="tx ketuk" data-id="${esc(j.id)}">
             <div><div class="ket">${esc(j.keterangan || nama[lawan] || lawan)}${lenc}</div>
               <div class="sub">${tanggalPendek(j.tanggal)} · ${esc(nama[lawan] || lawan || '')} · ${esc(j.id)}</div></div>
@@ -775,7 +792,7 @@ async function layarRiwayat() {
 function layarDetailJurnal(j, pesan = '') {
   const nama = Object.fromEntries((S.data?.coa || []).map((a) => [a.kode, a.nama]));
   const u = S.data?.user || {};
-  const bolehBatal = j.status === 'posting' && j.jenis !== 'pembalik' && u.peran !== 'Lihat' && (u.entitas || []).includes(j.entitas);
+  const bolehBatal = j.status === 'posting' && !j.id_pembalik && u.peran !== 'Lihat' && (u.entitas || []).includes(j.entitas);
   const tag = j.baris.find((b) => b.tag_nilai);
   layar.innerHTML = `
     <button class="tautan" id="b-kembali" type="button" style="margin:0 0 8px;padding-left:0">‹ Kembali ke Riwayat</button>
@@ -784,7 +801,7 @@ function layarDetailJurnal(j, pesan = '') {
     <div class="kartu">
       <div class="baris"><span class="redup">Nomor</span><span class="nilai">${esc(j.id)}</span></div>
       <div class="baris"><span class="redup">Tanggal</span><span class="nilai">${tanggalPendek(j.tanggal)}</span></div>
-      <div class="baris"><span class="redup">Status</span><span class="nilai">${esc(j.status)}${j.jenis === 'pembalik' ? ' · pembalik ' + esc(j.id_pembalik) : ''}</span></div>
+      <div class="baris"><span class="redup">Status</span><span class="nilai">${esc(j.status)}${j.id_pembalik ? ' · pembalik ' + esc(j.id_pembalik) : ''}</span></div>
       <div class="baris"><span class="redup">Dicatat oleh</span><span class="nilai">${esc(j.dibuat_oleh)}</span></div>
       ${tag ? `<div class="baris"><span class="redup">Tanda</span><span class="nilai">${esc(tag.tag_jenis)} · ${esc(tag.tag_nilai)}</span></div>` : ''}
     </div>
@@ -813,6 +830,199 @@ function layarDetailJurnal(j, pesan = '') {
       if (!(err instanceof GalatJaringan)) throw err;
       layarDetailJurnal(j, 'Tidak ada koneksi. Pembatalan butuh internet.');
     }
+  };
+}
+
+// ---------- Keluarga: Dinas ----------
+
+const ANGKA_KOSONG = { panjar: 0, panjarSisa: 0, biaya: 0, sppd: 0, piutang: 0, hasil: 0 };
+
+/** Ambil daftar trip terbaru dari server (angka dari jurnal); offline → salinan terakhir. */
+async function segarkanTrip() {
+  try {
+    const r = await panggil('dinas', {}, S.token);
+    if (r.ok) { S.data.trip = r.trip; await kv.set('data', S.data); return true; }
+  } catch (err) {
+    if (!(err instanceof GalatJaringan)) throw err;
+  }
+  return false;
+}
+
+const teksHasil = (n) => (n >= 0 ? `Sisa ${rupiah(n)}` : `Tekor ${rupiah(-n)}`);
+
+async function layarDinas() {
+  const gambar = (online) => {
+    const trips = S.data?.trip || [];
+    const blok = (judul, xs) => xs.length ? `<h3>${judul}</h3><div class="kartu daftar-tx">${xs.map((t) => {
+      const a = t.angka || ANGKA_KOSONG;
+      return `<div class="tx ketuk" data-trip="${esc(t.kode_trip)}">
+        <div><div class="ket">${esc(t.tujuan)}</div>
+          <div class="sub">${tanggalPendek(t.berangkat)}${t.pulang ? ' – ' + tanggalPendek(t.pulang) : ''} · ${esc(t.kode_trip)}</div>
+          <div class="sub">Biaya ${rupiah(a.biaya)} · SPPD ${rupiah(a.sppd)}${a.piutang ? ' · belum cair ' + rupiah(a.piutang) : ''}</div></div>
+        <div class="nilai ${a.hasil < 0 ? 'min' : ''}">${a.sppd || a.biaya ? teksHasil(a.hasil) : ''} ›</div>
+      </div>`;
+    }).join('')}</div>` : '';
+    layar.innerHTML = `
+      ${segmenKeluarga()}
+      <button class="tombol" id="b-tripbaru" type="button" style="margin-top:12px">+ Trip dinas baru</button>
+      ${!online ? '<div class="info">Offline: angka trip dari data terakhir.</div>' : ''}
+      ${blok('Berjalan', trips.filter((t) => t.status !== 'selesai'))}
+      ${blok('Selesai', trips.filter((t) => t.status === 'selesai'))}
+      ${trips.length ? '' : '<p class="redup kecil" style="margin-top:12px">Belum ada trip. Buat trip, lalu catat panjar, biaya (form Catat dengan tanda trip) dan SPPD.</p>'}`;
+    pasangSegmenKeluarga();
+    $('#b-tripbaru').onclick = () => layarFormTrip(null);
+    layar.querySelectorAll('[data-trip]').forEach((el) => { el.onclick = () => layarTrip(el.dataset.trip); });
+  };
+  gambar(true);
+  const online = await segarkanTrip();
+  if (S.tab === 'keluarga' && S.subK === 'dinas' && $('#b-tripbaru')) gambar(online);
+}
+
+function layarFormTrip(t, pesan = '', isi = {}) {
+  const baru = !t;
+  const v = { ...(t || {}), ...isi };
+  layar.innerHTML = `
+    <button class="tautan" id="b-kembali" type="button" style="margin:0 0 8px;padding-left:0">‹ Kembali</button>
+    <h2>${baru ? 'Trip dinas baru' : 'Ubah trip'}</h2>
+    ${pesan ? `<div class="galat">${pesan}</div>` : ''}
+    <form id="f-trip" class="kartu" autocomplete="off">
+      <label for="tr-tujuan">Tujuan</label>
+      <input id="tr-tujuan" required maxlength="60" value="${esc(v.tujuan || '')}" placeholder="mis. Jakarta">
+      <div class="dua">
+        <div><label for="tr-brk">Berangkat</label><input id="tr-brk" type="date" required value="${esc(v.berangkat || hariIni())}"></div>
+        <div><label for="tr-plg">Pulang</label><input id="tr-plg" type="date" value="${esc(v.pulang || '')}"></div>
+      </div>
+      <label for="tr-kode">Kode trip</label>
+      <input id="tr-kode" required maxlength="30" value="${esc(v.kode_trip || '')}" ${baru ? '' : 'readonly'} placeholder="dibuat otomatis">
+      ${baru ? '' : `<label for="tr-status">Status</label>
+        <select id="tr-status"><option value="berjalan" ${v.status !== 'selesai' ? 'selected' : ''}>Berjalan</option><option value="selesai" ${v.status === 'selesai' ? 'selected' : ''}>Selesai</option></select>`}
+      <label for="tr-cat">Catatan</label>
+      <input id="tr-cat" maxlength="200" value="${esc(v.catatan || '')}" placeholder="mis. nomor surat tugas">
+      <button class="tombol" type="submit" style="margin-top:14px">Simpan trip</button>
+    </form>`;
+  $('#b-kembali').onclick = () => (baru ? layarDinas() : layarTrip(t.kode_trip));
+  if (baru) {
+    let manual = false;
+    const auto = () => { if (!manual) $('#tr-kode').value = kodeTrip($('#tr-tujuan').value, $('#tr-brk').value); };
+    $('#tr-tujuan').oninput = auto; $('#tr-brk').onchange = auto;
+    $('#tr-kode').oninput = () => { manual = true; };
+    auto();
+  }
+  $('#f-trip').onsubmit = async (e) => {
+    e.preventDefault();
+    const d = {
+      kode_trip: $('#tr-kode').value.trim(), tujuan: $('#tr-tujuan').value.trim(), berangkat: $('#tr-brk').value,
+      pulang: $('#tr-plg').value, status: $('#tr-status')?.value || 'berjalan', catatan: $('#tr-cat').value.trim(),
+    };
+    if (baru && (S.data?.trip || []).some((x) => x.kode_trip === d.kode_trip)) return layarFormTrip(t, 'Kode trip sudah dipakai', d);
+    const b = e.submitter; b.disabled = true; b.textContent = 'Menyimpan…';
+    try {
+      const r = await panggil('simpanTrip', d, S.token);
+      if (!r.ok) return layarFormTrip(t, [].concat(r.galat).map(esc).join('<br>'), d);
+      S.data.trip = r.trip;
+      await kv.set('data', S.data);
+      toast('Trip tersimpan');
+      layarTrip(d.kode_trip);
+    } catch (err) {
+      if (!(err instanceof GalatJaringan)) throw err;
+      layarFormTrip(t, 'Tidak ada koneksi. Menyimpan trip butuh internet.', d);
+    }
+  };
+}
+
+async function layarTrip(kode, pesan = '') {
+  const t = (S.data?.trip || []).find((x) => x.kode_trip === kode);
+  if (!t) return layarDinas();
+  const a = t.angka || ANGKA_KOSONG;
+  const antre = (await antrean.semua()).filter((x) => x.status === 'antre' && x.jurnal.baris.some((b) => b.tag_jenis === 'trip' && b.tag_nilai === kode)).length;
+  const u = S.data?.user || {};
+  const bolehTulis = u.peran !== 'Lihat' && (u.entitas || []).includes('10');
+  layar.innerHTML = `
+    <button class="tautan" id="b-kembali" type="button" style="margin:0 0 8px;padding-left:0">‹ Kembali ke Dinas</button>
+    <h2>${esc(t.tujuan)}</h2>
+    <p class="redup kecil">${tanggalPendek(t.berangkat)}${t.pulang ? ' – ' + tanggalPendek(t.pulang) : ''} · ${esc(kode)} · ${esc(t.status)}</p>
+    ${pesan ? `<div class="galat">${pesan}</div>` : ''}
+    ${antre ? `<div class="info">${antre} transaksi trip ini belum terkirim; angka di bawah belum memuatnya.</div>` : ''}
+    <div class="kartu utama">
+      <div class="redup kecil">${a.hasil >= 0 ? 'Sisa (SPPD − biaya)' : 'Tekor (biaya melebihi SPPD)'}</div>
+      <div class="angka">${a.hasil < 0 ? '−' : ''}${rupiah(Math.abs(a.hasil))}</div>
+    </div>
+    <div class="kartu">
+      <div class="baris"><span class="redup">Panjar diterima</span><span class="nilai">${rupiah(a.panjar)}</span></div>
+      <div class="baris"><span class="redup">Biaya dinas</span><span class="nilai">${rupiah(a.biaya)}</span></div>
+      <div class="baris"><span class="redup">SPPD ditetapkan</span><span class="nilai">${rupiah(a.sppd)}</span></div>
+      <div class="baris"><span class="redup">Panjar belum dipertanggungjawabkan</span><span class="nilai ${a.panjarSisa < 0 ? 'min' : ''}">${rupiah(a.panjarSisa)}</span></div>
+      <div class="baris"><span class="redup">SPPD belum dibayar kantor</span><span class="nilai">${rupiah(a.piutang)}</span></div>
+      ${t.catatan ? `<div class="baris"><span class="redup">Catatan</span><span class="nilai">${esc(t.catatan)}</span></div>` : ''}
+    </div>
+    ${bolehTulis ? `
+      <button class="tombol" id="b-biaya" type="button">Catat biaya trip</button>
+      <button class="tombol kedua" data-aksi="panjar" type="button">Terima panjar</button>
+      <button class="tombol kedua" data-aksi="sppd" type="button">Tetapkan SPPD</button>
+      ${a.piutang > 0 ? '<button class="tombol kedua" data-aksi="cair" type="button">Terima pembayaran SPPD</button>' : ''}
+      ${a.panjarSisa > 0 && a.sppd > 0 ? '<button class="tombol kedua" data-aksi="kembali" type="button">Kembalikan kelebihan panjar</button>' : ''}
+      <button class="tombol kedua" id="b-ubahtrip" type="button">${t.status === 'selesai' ? 'Ubah trip' : 'Ubah / tandai selesai'}</button>` : ''}
+    <button class="tombol kedua" id="b-txtrip" type="button">Lihat transaksi trip</button>`;
+  $('#b-kembali').onclick = () => layarDinas();
+  $('#b-txtrip').onclick = () => { S.subK = 'riwayat'; S.cari = kode; layarKeluarga(); };
+  if (!bolehTulis) return;
+  $('#b-biaya').onclick = () => {
+    S.catat = { jenis: 'keluar', rekening: S.catat.rekening, tag_jenis: 'trip', tag_nilai: kode };
+    S.subK = 'catat'; layarKeluarga();
+  };
+  $('#b-ubahtrip').onclick = () => layarFormTrip(t);
+  layar.querySelectorAll('[data-aksi]').forEach((b) => { b.onclick = () => layarTxDinas(t, b.dataset.aksi); });
+}
+
+async function layarTxDinas(t, aksi, pesan = '', isi = {}) {
+  const a = t.angka || ANGKA_KOSONG;
+  const { saldo } = await hitung();
+  const rek = (S.data?.rekening || []).filter((r) => String(r.akun).startsWith('10-'));
+  const judul = { panjar: 'Terima panjar', sppd: 'Tetapkan SPPD', cair: 'Terima pembayaran SPPD', kembali: 'Kembalikan kelebihan panjar' }[aksi];
+  const bawaan = { cair: a.piutang, kembali: a.panjarSisa }[aksi] || '';
+  const fmt = (n) => (n ? Number(n).toLocaleString('id-ID') : '');
+  layar.innerHTML = `
+    <button class="tautan" id="b-kembali" type="button" style="margin:0 0 8px;padding-left:0">‹ Kembali</button>
+    <h2>${judul}</h2>
+    <p class="redup kecil">${esc(t.tujuan)} · ${esc(t.kode_trip)}</p>
+    ${pesan ? `<div class="galat">${pesan}</div>` : ''}
+    <form id="f-dinas" class="kartu" autocomplete="off">
+      ${aksi === 'sppd' ? `
+        <label for="dn-harian">Uang harian / lumpsum (Rp) → 10-4150</label>
+        <input id="dn-harian" class="nominal" inputmode="numeric" value="${fmt(isi.harian)}" placeholder="0">
+        <label for="dn-atcost">Penggantian biaya at-cost: tiket, hotel (Rp) → 10-4160</label>
+        <input id="dn-atcost" class="nominal" inputmode="numeric" value="${fmt(isi.atcost)}" placeholder="0">
+        <p class="redup kecil" style="margin:10px 0 0">Dipotong dari panjar yang belum dipertanggungjawabkan (${rupiah(Math.max(a.panjarSisa, 0))}); sisanya menjadi piutang SPPD ke kantor (10-1250).</p>` : `
+        <label for="dn-jml">Jumlah (Rp)</label>
+        <input id="dn-jml" class="nominal" inputmode="numeric" required value="${fmt(isi.jumlah ?? bawaan)}" placeholder="0">
+        <label for="dn-rek">${aksi === 'kembali' ? 'Dari' : 'Masuk ke'} rekening</label>
+        <select id="dn-rek" required>${rek.map((r) => `<option value="${esc(r.akun)}" ${r.akun === (isi.rekening || S.catat.rekening) ? 'selected' : ''}>${esc(r.label)} · ${ringkas(saldo[r.akun] || 0)}</option>`).join('')}</select>`}
+      <label for="dn-tgl">Tanggal</label>
+      <input id="dn-tgl" type="date" required value="${esc(isi.tanggal || [hariIni(), S.data?.setting?.mulai_buku || ''].sort()[1])}" min="${esc(S.data?.setting?.mulai_buku || '')}">
+      <label for="dn-ket">Keterangan</label>
+      <input id="dn-ket" maxlength="120" value="${esc(isi.keterangan ?? judul + ' ' + t.tujuan)}">
+      <button class="tombol" type="submit" style="margin-top:14px">Simpan</button>
+    </form>`;
+  $('#b-kembali').onclick = () => layarTrip(t.kode_trip);
+  layar.querySelectorAll('input.nominal').forEach((el) => { el.oninput = () => { const n = bacaNominal(el.value); el.value = n ? n.toLocaleString('id-ID') : ''; }; });
+  $('#f-dinas').onsubmit = async (e) => {
+    e.preventDefault();
+    const f = {
+      aksi, trip: t.kode_trip, entitas: '10', client_id: crypto.randomUUID(), panjarSisa: a.panjarSisa,
+      tanggal: $('#dn-tgl').value, keterangan: $('#dn-ket').value,
+      jumlah: $('#dn-jml') ? bacaNominal($('#dn-jml').value) : 0, rekening: $('#dn-rek')?.value,
+      harian: $('#dn-harian') ? bacaNominal($('#dn-harian').value) : 0, atcost: $('#dn-atcost') ? bacaNominal($('#dn-atcost').value) : 0,
+    };
+    if (aksi === 'sppd' && a.sppd > 0 && !confirm(`SPPD trip ini sudah ditetapkan ${rupiah(a.sppd)}. Tambahkan lagi?`)) return;
+    const hasil = buatJurnalDinas(f);
+    if (hasil.galat) return layarTxDinas(t, aksi, hasil.galat.map(esc).join('<br>'), f);
+    await masukkanAntrean(hasil.jurnal);
+    if (f.rekening) S.catat.rekening = f.rekening;
+    toast('Tersimpan di HP · mengirim…');
+    const r = await sinkron(S.token);
+    await perbaruiStatusSinkron();
+    if (r.terkirim) { try { await muatData(); } catch { /* lanjut */ } }
+    layarTrip(t.kode_trip, r.ditolak ? 'Transaksi ditolak server; lihat di Catat → Dikirim dari HP ini.' : '');
   };
 }
 

@@ -85,3 +85,34 @@ test('jadwal pinjaman: validasi dan satu jadwal per akun', () => {
   assert.equal(rows[0][5], 750000);
   assert.equal(rows[1][2], 'piutang');
 });
+
+test('trip: validasi dan satu baris per kode', () => {
+  const ok = { kode_trip: 'DN-261210-JKT', tujuan: 'Jakarta', berangkat: '2026-12-10', pulang: '2026-12-12' };
+  assert.deepEqual(plain(S.cekTrip(ok)), []);
+  assert.match(plain(S.cekTrip({ ...ok, pulang: '2026-12-09' }))[0], /sebelum berangkat/);
+  assert.match(plain(S.cekTrip({ ...ok, kode_trip: 'a b' }))[0], /Kode trip/);
+  let rows = plain(S.pasangTrip([], ok));
+  rows = plain(S.pasangTrip(rows, { ...ok, status: 'selesai' }));
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0][6], 'selesai');
+});
+
+test('ringkas trip: panjar, biaya, SPPD, piutang, sisa/tekor; draf dan batal benar', () => {
+  const T = 'DN-261210-JKT';
+  const b = (id, akun, d, k, tag = T) => [id, 1, akun, d, k, 'trip', tag, ''];
+  const baris = [
+    b('J1', '10-1120', 3000000, 0), b('J1', '10-2230', 0, 3000000),            // panjar 3 jt
+    b('J2', '10-6111', 1500000, 0), b('J2', '10-1120', 0, 1500000),            // tiket
+    b('J3', '10-6121', 1200000, 0), b('J3', '10-1120', 0, 1200000),            // hotel
+    b('J4', '10-6131', 500000, 0), b('J4', '10-1110', 0, 500000),              // makan, draf
+    b('J5', '10-2230', 3000000, 0), b('J5', '10-1250', 1000000, 0), b('J5', '10-4150', 0, 1300000), b('J5', '10-4160', 0, 2700000), // SPPD 4 jt
+    b('J6', '10-1120', 600000, 0), b('J6', '10-1250', 0, 600000),              // cair sebagian
+    b('J7', '10-6131', 99000, 0), b('J7', '10-1110', 0, 99000),                // batal
+    b('J8', '10-1110', 99000, 0), b('J8', '10-6131', 0, 99000),                // pembalik J7
+    b('J9', '10-6131', 1, 0, 'TRIP-LAIN'), b('J9', '10-1110', 0, 1, 'TRIP-LAIN'),
+  ];
+  const status = { J1: 'posting', J2: 'posting', J3: 'posting', J4: 'draf', J5: 'posting', J6: 'posting', J7: 'batal', J8: 'pembalik', J9: 'posting' };
+  const r = plain(S.ringkasTrip(baris, status));
+  assert.deepEqual(r[T], { panjar: 3000000, panjarSisa: 0, biaya: 2700000, sppd: 4000000, piutang: 400000, hasil: 1300000 });
+  assert.equal(r['TRIP-LAIN'].hasil, -1);
+});

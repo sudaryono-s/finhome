@@ -2,7 +2,7 @@
 export const API_URL =
   'https://script.google.com/macros/s/AKfycbxE-pbHT4qYHMAilfOUziKEb95n9aCQ5EgLUMdMTE6-jngnbpVgvRF3mi-mnyJPJOIC/exec';
 
-export const VERSI_APP = '0.6.0';
+export const VERSI_APP = '0.7.0';
 
 // Kunci otomatis setelah sekian menit tidak dipakai / aplikasi di latar.
 export const KUNCI_MENIT = 5;

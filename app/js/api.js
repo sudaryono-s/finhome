@@ -49,6 +49,26 @@ async function muatCoaTiruan() {
   return T.coa;
 }
 
+/** Trip tiruan + angka dari jurnal bertanda trip (logika sama dengan ringkasTrip di server). */
+function tripTiruan() {
+  const angka = {};
+  for (const j of T.jurnal) {
+    const st = j.id_pembalik ? 'pembalik' : (j.status || 'posting');
+    for (const b of j.baris) {
+      if (b.tag_jenis !== 'trip' || !b.tag_nilai) continue;
+      const t = (angka[b.tag_nilai] ||= { panjar: 0, panjarSisa: 0, biaya: 0, sppd: 0, piutang: 0, hasil: 0 });
+      const akun = b.akun.slice(3);
+      if (akun === '2230') { if (st === 'posting') t.panjar += b.kredit; t.panjarSisa += b.kredit - b.debit; }
+      else if (akun === '1250') t.piutang += b.debit - b.kredit;
+      else if (akun === '4150' || akun === '4160') t.sppd += b.kredit - b.debit;
+      else if (akun[0] === '5' || akun[0] === '6') t.biaya += b.debit - b.kredit;
+    }
+  }
+  for (const t of Object.values(angka)) t.hasil = t.sppd - t.biaya;
+  return (T.trip || []).map((t) => ({ status: 'berjalan', ...t, angka: angka[t.kode_trip] || { panjar: 0, panjarSisa: 0, biaya: 0, sppd: 0, piutang: 0, hasil: 0 } }))
+    .sort((a, b) => b.berangkat.localeCompare(a.berangkat));
+}
+
 async function tiruan(aksi, data, token) {
   await new Promise((r) => setTimeout(r, 250));
   // Uji offline tanpa mematikan jaringan: localStorage['finhome-tiruan-offline'] = '1'.
@@ -75,7 +95,7 @@ async function tiruan(aksi, data, token) {
     const rekening = coa.filter((a) => a.sub === 'Kas & bank' && !/-1190$/.test(a.kode))
       .map((a, i) => ({ akun: a.kode, label: a.nama, entitas: a.kode.slice(0, 2), urutan: i + 1 }));
     const periode = ['2026-12', ...Array.from({ length: 12 }, (_, i) => '2027-' + String(i + 1).padStart(2, '0'))].map((p) => ({ periode: p, status: 'buka' }));
-    return { ok: true, versi: 'tiruan', user, coa, rekening, setting: { mulai_buku: MULAI_TIRUAN }, periode, saldo: T.saldo, pinjaman: T.pinjaman || [] };
+    return { ok: true, versi: 'tiruan', user, coa, rekening, setting: { mulai_buku: MULAI_TIRUAN }, periode, saldo: T.saldo, pinjaman: T.pinjaman || [], trip: tripTiruan() };
   }
   const coa = await muatCoaTiruan();
   const normal = Object.fromEntries(coa.map((a) => [a.kode, a.normal]));
@@ -99,6 +119,13 @@ async function tiruan(aksi, data, token) {
     return { ok: true, jurnal: [{ id, status: 'posting', client_id: j.client_id }] };
   };
   if (aksi === 'postJurnal') return posting(data.jurnal);
+  if (aksi === 'dinas') return { ok: true, trip: tripTiruan() };
+  if (aksi === 'simpanTrip') {
+    if (!data.kode_trip || !data.tujuan) return { ok: false, galat: ['Kode trip dan tujuan wajib'] };
+    T.trip = [...(T.trip || []).filter((x) => x.kode_trip !== data.kode_trip), { ...data }];
+    simpanT();
+    return { ok: true, trip: tripTiruan() };
+  }
   if (aksi === 'simpanJadwalPinjaman') {
     if (!(data.jatuh_tempo_hari >= 1 && data.jatuh_tempo_hari <= 28)) return { ok: false, galat: ['Tanggal jatuh tempo harus 1–28'] };
     const baru = { id: 'PJ-' + data.kode_akun, jenis: data.kode_akun[3] === '1' ? 'piutang' : 'utang', ...data };
@@ -110,7 +137,7 @@ async function tiruan(aksi, data, token) {
     const a = T.jurnal.find((x) => x.id === data.id);
     if (!a || a.status !== 'posting') return { ok: false, galat: ['Hanya jurnal berstatus posting yang bisa dibatalkan'] };
     const r = posting({
-      client_id: data.client_id, tanggal: data.tanggal, entitas: a.entitas, jenis: 'pembalik', keterangan: 'Batal ' + a.id, id_pembalik: a.id,
+      client_id: data.client_id, tanggal: data.tanggal, entitas: a.entitas, jenis: 'batal', keterangan: 'Batal: ' + (a.keterangan || a.id), id_pembalik: a.id,
       baris: a.baris.map((b) => ({ ...b, debit: b.kredit, kredit: b.debit })),
     });
     if (r.ok) { a.status = 'batal'; simpanT(); }

@@ -164,3 +164,28 @@ test('kartu pinjaman: sisa, sisa bulan, jatuh tempo, terlambat', async () => {
   const [s3] = kartuPinjaman(akun, { '10-2410': 0 }, jadwal, {}, '2026-12-15');
   assert.equal(s3.jatuhTempo, null);
 });
+
+test('dinas: jurnal panjar, SPPD dengan/tanpa panjar, cair, kembali; lolos validasi server', async () => {
+  const { buatJurnalDinas, kodeTrip } = await imp('jurnal.js');
+  assert.equal(kodeTrip('Jakarta', '2026-12-10'), 'DN-261210-JAK');
+  const dasar = { trip: 'DN-261210-JAK', tanggal: '2026-12-08', entitas: '10', client_id: 'uji-dinas-01', rekening: '10-1120' };
+  const r = (j) => j.baris.map((b) => [b.akun, b.debit, b.kredit]);
+  const panjar = buatJurnalDinas({ ...dasar, aksi: 'panjar', jumlah: 3000000 }).jurnal;
+  assert.deepEqual(r(panjar), [['10-1120', 3000000, 0], ['10-2230', 0, 3000000]]);
+  assert.ok(panjar.baris.every((b) => b.tag_jenis === 'trip' && b.tag_nilai === 'DN-261210-JAK'));
+  const sppd = buatJurnalDinas({ ...dasar, aksi: 'sppd', harian: 1300000, atcost: 2700000, panjarSisa: 3000000 }).jurnal;
+  assert.deepEqual(r(sppd), [['10-2230', 3000000, 0], ['10-1250', 1000000, 0], ['10-4150', 0, 1300000], ['10-4160', 0, 2700000]]);
+  const kurang = buatJurnalDinas({ ...dasar, aksi: 'sppd', harian: 1000000, atcost: 0, panjarSisa: 3000000 }).jurnal;
+  assert.deepEqual(r(kurang), [['10-2230', 1000000, 0], ['10-4150', 0, 1000000]]);
+  const tanpa = buatJurnalDinas({ ...dasar, aksi: 'sppd', harian: 500000, atcost: 200000, panjarSisa: 0 }).jurnal;
+  assert.deepEqual(r(tanpa), [['10-1250', 700000, 0], ['10-4150', 0, 500000], ['10-4160', 0, 200000]]);
+  assert.deepEqual(r(buatJurnalDinas({ ...dasar, aksi: 'cair', jumlah: 600000 }).jurnal), [['10-1120', 600000, 0], ['10-1250', 0, 600000]]);
+  assert.deepEqual(r(buatJurnalDinas({ ...dasar, aksi: 'kembali', jumlah: 2000000 }).jurnal), [['10-2230', 2000000, 0], ['10-1120', 0, 2000000]]);
+  assert.ok(buatJurnalDinas({ ...dasar, aksi: 'sppd', harian: 0, atcost: 0 }).galat);
+  assert.ok(buatJurnalDinas({ ...dasar, aksi: 'panjar', jumlah: 0 }).galat);
+  const S = require('./load').loadServer();
+  const akun = {};
+  for (const k of ['10-1120', '10-2230', '10-1250', '10-4150', '10-4160']) akun[k] = { status: 'Usulan baru' };
+  const ctx = { akun, periode: { '2026-12': 'buka' }, mulai_buku: '2026-12-01', user: { email: 'a@x', peran: 'Admin', entitas_boleh: ['10'], aktif: true } };
+  for (const j of [panjar, sppd, kurang, tanpa]) assert.deepEqual(JSON.parse(JSON.stringify(S.validateJurnal(j, ctx))), []);
+});

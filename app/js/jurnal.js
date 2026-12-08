@@ -36,6 +36,7 @@ export function buatJurnal(f) {
     else if (f.rekening_tujuan === f.rekening) g.push('Rekening asal dan tujuan sama');
   } else if (!f.kategori) g.push('Pilih kategori');
   if (!['masuk', 'keluar', 'pindah'].includes(f.jenis)) g.push('Jenis tidak dikenal');
+  if (f.tag_jenis && !String(f.tag_nilai || '').trim()) g.push('Isi tanda (atau pilih Tidak ada)');
   if (g.length) return { galat: g };
 
   const tag = { tag_jenis: f.tag_jenis || '', tag_nilai: f.tag_nilai || '' };
@@ -206,4 +207,56 @@ export function gerakBulan(saldoRows, antreanJurnal, bulan) {
   for (const [p, akun, d, k] of saldoRows) if (p === bulan) tambah(akun, d, k);
   for (const j of antreanJurnal) if (String(j.tanggal).slice(0, 7) === bulan) for (const b of j.baris || []) tambah(b.akun, b.debit, b.kredit);
   return out;
+}
+
+// ---------- Dinas (Fase 4.3) ----------
+// Akun Keluarga: panjar 10-2230 (kewajiban), piutang SPPD 10-1250, uang harian 10-4150,
+// penggantian biaya 10-4160, biaya dinas 61xx (dicatat lewat form Catat dengan tanda trip).
+
+/**
+ * f = { aksi: 'panjar'|'sppd'|'cair'|'kembali', trip, rekening, jumlah, harian, atcost, panjarSisa,
+ *       tanggal, keterangan, entitas, client_id }
+ * panjar : D rekening, K 2230 · cair: D rekening, K 1250 · kembali: D 2230, K rekening
+ * sppd   : D 2230 (dipakai dari sisa panjar), D 1250 (selisih yang belum dibayar kantor), K 4150, K 4160
+ */
+export function buatJurnalDinas(f) {
+  const g = [];
+  const ent = f.entitas || '10';
+  const A = (k) => ent + '-' + k;
+  const bulat = (n) => Number.isInteger(Number(n || 0)) && Number(n || 0) >= 0;
+  if (!f.trip) g.push('Kode trip kosong');
+  if (!['panjar', 'sppd', 'cair', 'kembali'].includes(f.aksi)) g.push('Jenis transaksi dinas tidak dikenal');
+  if (f.aksi === 'sppd') {
+    if (!bulat(f.harian) || !bulat(f.atcost)) g.push('Nominal harus rupiah bulat');
+    else if (Number(f.harian || 0) + Number(f.atcost || 0) <= 0) g.push('Isi uang harian dan/atau penggantian biaya');
+  } else {
+    if (!Number.isInteger(Number(f.jumlah)) || Number(f.jumlah) <= 0) g.push('Jumlah harus lebih dari 0');
+    if (!f.rekening) g.push('Pilih rekening');
+  }
+  if (g.length) return { galat: g };
+  const tag = { tag_jenis: 'trip', tag_nilai: f.trip };
+  const D = (akun, n) => ({ akun, debit: n, kredit: 0, ...tag });
+  const K = (akun, n) => ({ akun, debit: 0, kredit: n, ...tag });
+  const n = Number(f.jumlah);
+  let baris;
+  if (f.aksi === 'panjar') baris = [D(f.rekening, n), K(A('2230'), n)];
+  else if (f.aksi === 'cair') baris = [D(f.rekening, n), K(A('1250'), n)];
+  else if (f.aksi === 'kembali') baris = [D(A('2230'), n), K(f.rekening, n)];
+  else {
+    const harian = Number(f.harian || 0), atcost = Number(f.atcost || 0), total = harian + atcost;
+    const pakai = Math.min(Math.max(Number(f.panjarSisa) || 0, 0), total);
+    baris = [
+      ...(pakai ? [D(A('2230'), pakai)] : []),
+      ...(total - pakai ? [D(A('1250'), total - pakai)] : []),
+      ...(harian ? [K(A('4150'), harian)] : []),
+      ...(atcost ? [K(A('4160'), atcost)] : []),
+    ];
+  }
+  return { jurnal: { client_id: f.client_id, tanggal: f.tanggal, entitas: ent, jenis: 'dinas', keterangan: (f.keterangan || '').trim(), baris } };
+}
+
+/** Kode trip bawaan: DN-YYMMDD-TUJ (3 huruf tujuan). */
+export function kodeTrip(tujuan, berangkat) {
+  const t = String(tujuan || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3) || 'TRP';
+  return 'DN-' + String(berangkat || '').replace(/-/g, '').slice(2, 8) + '-' + t;
 }
