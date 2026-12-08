@@ -214,3 +214,39 @@ test('investasi: jurnal beli, jual untung/rugi, dividen, RDN; lolos validasi ser
   const ctx = { akun, periode: { '2026-12': 'buka' }, mulai_buku: '2026-12-01', user: { email: 'a@x', peran: 'Admin', entitas_boleh: ['10'], aktif: true } };
   for (const j of [beli, untung, rugi]) assert.deepEqual(JSON.parse(JSON.stringify(S.validateJurnal(j, ctx))), []);
 });
+
+test('pindah: biaya transfer, dana masuk hari lain lewat 1190, jurnal tiba; lolos validasi server', async () => {
+  const { buatJurnal, buatJurnalTiba, kodeTransfer } = await imp('jurnal.js');
+  const r = (j) => j.baris.map((b) => [b.akun, b.debit, b.kredit, b.tag_jenis || '', b.tag_nilai || '', b.catatan || '']);
+  const dasar = { jenis: 'pindah', entitas: '10', tanggal: '2026-12-08', rekening: '10-1120', rekening_tujuan: '10-1130', nominal: 1000000, client_id: 'ab12-cd-0001' };
+  assert.deepEqual(r(buatJurnal(dasar).jurnal), [['10-1130', 1000000, 0, '', '', ''], ['10-1120', 0, 1000000, '', '', '']]);
+  assert.deepEqual(r(buatJurnal({ ...dasar, biaya: 6500 }).jurnal), [['10-1130', 1000000, 0, '', '', ''], ['10-5920', 6500, 0, '', '', ''], ['10-1120', 0, 1006500, '', '', '']]);
+  assert.equal(kodeTransfer('2026-12-08', 'ab12-cd'), 'TF-261208-AB12');
+  const kirim = buatJurnal({ ...dasar, biaya: 2500, beda_hari: true }).jurnal;
+  assert.deepEqual(r(kirim), [['10-1190', 1000000, 0, 'transfer', 'TF-261208-AB12', 'ke:10-1130'], ['10-5920', 2500, 0, '', '', ''], ['10-1120', 0, 1002500, '', '', '']]);
+  assert.ok(buatJurnal({ ...dasar, biaya: -1 }).galat);
+  assert.ok(buatJurnal({ ...dasar, biaya: 1.5 }).galat);
+
+  const S = require('./load').loadServer();
+  const info = { J1: { status: 'posting', tanggal: '2026-12-08', keterangan: 'Ke BRI' } };
+  const baris = kirim.baris.map((b, i) => ['J1', i + 1, b.akun, b.debit, b.kredit, b.tag_jenis || '', b.tag_nilai || '', b.catatan || '']);
+  const transit = JSON.parse(JSON.stringify(S.ringkasTransit(baris, info)));
+  assert.deepEqual(transit, [{ kode: 'TF-261208-AB12', tujuan: '10-1130', asal: '', nominal: 1000000, sisa: 1000000, tanggal: '2026-12-08', keterangan: 'Ke BRI' }]);
+  const tiba = buatJurnalTiba({ t: transit[0], tanggal: '2026-12-09', client_id: 'uji-tiba-0001' }).jurnal;
+  assert.deepEqual(r(tiba), [['10-1130', 1000000, 0, 'transfer', 'TF-261208-AB12', ''], ['10-1190', 0, 1000000, 'transfer', 'TF-261208-AB12', '']]);
+  assert.ok(buatJurnalTiba({ t: transit[0], tanggal: '2026-12-07' }).galat);
+  // setelah tiba: tidak ada lagi yang dalam perjalanan; tiba dibatalkan: muncul lagi
+  info.J2 = { status: 'posting', tanggal: '2026-12-09' };
+  const bTiba = tiba.baris.map((b, i) => ['J2', i + 1, b.akun, b.debit, b.kredit, b.tag_jenis, b.tag_nilai, '']);
+  assert.equal(S.ringkasTransit(baris.concat(bTiba), info).length, 0);
+  info.J2.status = 'batal'; info.J3 = { status: 'posting', tanggal: '2026-12-09', pembalik: true };
+  const bBalik = tiba.baris.map((b, i) => ['J3', i + 1, b.akun, b.kredit, b.debit, b.tag_jenis, b.tag_nilai, '']);
+  assert.equal(S.ringkasTransit(baris.concat(bTiba, bBalik), info)[0].sisa, 1000000);
+  // draf diabaikan
+  assert.equal(S.ringkasTransit(baris, { J1: { status: 'draf' } }).length, 0);
+
+  const akun = {};
+  for (const k of ['10-1120', '10-1130', '10-1190', '10-5920']) akun[k] = { status: 'Aktif' };
+  const ctx = { akun, periode: { '2026-12': 'buka' }, mulai_buku: '2026-12-01', user: { email: 'a@x', peran: 'Admin', entitas_boleh: ['10'], aktif: true } };
+  for (const j of [kirim, tiba]) assert.deepEqual(JSON.parse(JSON.stringify(S.validateJurnal(j, ctx))), []);
+});

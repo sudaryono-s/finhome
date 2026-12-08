@@ -49,6 +49,25 @@ async function muatCoaTiruan() {
   return T.coa;
 }
 
+/** Transfer dalam perjalanan tiruan (logika sama dengan ringkasTransit di server). */
+function transitTiruan() {
+  const per = {};
+  for (const j of T.jurnal) {
+    if ((j.status || 'posting') === 'draf') continue;
+    for (const b of j.baris) {
+      if (b.tag_jenis !== 'transfer' || !b.tag_nilai || b.akun.slice(3) !== '1190') continue;
+      const t = (per[b.tag_nilai] ||= { kode: b.tag_nilai, tujuan: '', asal: '', nominal: 0, sisa: 0, tanggal: '', keterangan: '' });
+      t.sisa += b.debit - b.kredit;
+      const ke = /^ke:(.+)$/.exec(b.catatan || '');
+      if (ke && b.debit > 0 && !j.id_pembalik) {
+        t.tujuan = ke[1]; t.nominal += b.debit;
+        if (!t.tanggal || j.tanggal < t.tanggal) { t.tanggal = j.tanggal; t.keterangan = j.keterangan || ''; }
+      }
+    }
+  }
+  return Object.values(per).filter((t) => t.sisa !== 0).sort((a, b) => (a.tanggal < b.tanggal ? -1 : 1));
+}
+
 /** Produk investasi tiruan + posisi dari jurnal (logika sama dengan ringkasInvestasi di server). */
 function investasiTiruan() {
   const pos = {};
@@ -114,7 +133,7 @@ async function tiruan(aksi, data, token) {
     const rekening = coa.filter((a) => a.sub === 'Kas & bank' && !/-1190$/.test(a.kode))
       .map((a, i) => ({ akun: a.kode, label: a.nama, entitas: a.kode.slice(0, 2), urutan: i + 1 }));
     const periode = ['2026-12', ...Array.from({ length: 12 }, (_, i) => '2027-' + String(i + 1).padStart(2, '0'))].map((p) => ({ periode: p, status: 'buka' }));
-    return { ok: true, versi: 'tiruan', user, coa, rekening, setting: { mulai_buku: MULAI_TIRUAN }, periode, saldo: T.saldo, pinjaman: T.pinjaman || [], trip: tripTiruan(), investasi: investasiTiruan() };
+    return { ok: true, versi: 'tiruan', user, coa, rekening, setting: { mulai_buku: MULAI_TIRUAN }, periode, saldo: T.saldo, pinjaman: T.pinjaman || [], trip: tripTiruan(), investasi: investasiTiruan(), transit: transitTiruan() };
   }
   const coa = await muatCoaTiruan();
   const normal = Object.fromEntries(coa.map((a) => [a.kode, a.normal]));
@@ -140,6 +159,7 @@ async function tiruan(aksi, data, token) {
   if (aksi === 'postJurnal') return posting(data.jurnal);
   if (aksi === 'dinas') return { ok: true, trip: tripTiruan() };
   if (aksi === 'investasi') return { ok: true, investasi: investasiTiruan() };
+  if (aksi === 'transit') return { ok: true, transit: transitTiruan() };
   if (aksi === 'simpanProduk') {
     if (!data.id || !data.nama) return { ok: false, galat: ['ID dan nama produk wajib'] };
     const akun = { emas: '10-1310', reksadana: '10-1321', saham: '10-1322' }[data.jenis];

@@ -21,9 +21,59 @@ export function kategoriUntuk(coa, entitas, jenis) {
     .sort((a, b) => urut.indexOf(kelompok(a.kode)) - urut.indexOf(kelompok(b.kode)) || a.kode.localeCompare(b.kode));
 }
 
+export const AKUN_TRANSIT = '-1190';
+export const AKUN_BIAYA_TRANSFER = '-5920';
+
+/** Kode transfer dalam perjalanan: TF-YYMMDD-XXXX (dari client_id). */
+export function kodeTransfer(tanggal, clientId) {
+  return 'TF-' + String(tanggal || '').replace(/-/g, '').slice(2, 8) + '-' + String(clientId || '').replace(/[^0-9a-z]/gi, '').slice(0, 4).toUpperCase();
+}
+
 /**
- * f = { jenis: 'masuk'|'keluar'|'pindah', entitas, tanggal, kategori, rekening, rekening_tujuan,
- *       nominal, keterangan, tag_jenis, tag_nilai, client_id }
+ * Dana transfer sudah masuk ke rekening tujuan: D tujuan, K 1190 (tanda transfer sama).
+ * f = { t: { kode, tujuan, sisa, tanggal }, tanggal, client_id }
+ */
+export function buatJurnalTiba(f) {
+  const t = f.t || {};
+  const g = [];
+  if (!t.kode || !(t.sisa > 0)) g.push('Transfer tidak dalam perjalanan');
+  if (!t.tujuan) g.push('Rekening tujuan tidak diketahui');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(f.tanggal || ''))) g.push('Isi tanggal');
+  else if (t.tanggal && f.tanggal < t.tanggal) g.push('Tanggal masuk sebelum tanggal kirim');
+  if (g.length) return { galat: g };
+  const ent = String(t.tujuan).slice(0, 2);
+  const tag = { tag_jenis: 'transfer', tag_nilai: t.kode };
+  return {
+    jurnal: {
+      client_id: f.client_id, tanggal: f.tanggal, entitas: ent, jenis: 'pindah',
+      keterangan: 'Dana masuk ' + t.kode,
+      baris: [{ akun: t.tujuan, debit: t.sisa, kredit: 0, ...tag }, { akun: ent + AKUN_TRANSIT, debit: 0, kredit: t.sisa, ...tag }],
+    },
+  };
+}
+
+/**
+ * Transfer dalam perjalanan terkini: daftar dari server ditambah jurnal di antrean HP
+ * (baris 1190 bertanda transfer). Mengembalikan yang sisanya ≠ 0, terlama dulu.
+ */
+export function transitKini(serverList = [], antreanJurnal = []) {
+  const per = new Map((serverList || []).map((t) => [t.kode, { ...t }]));
+  for (const j of antreanJurnal) {
+    for (const b of j?.baris || []) {
+      if (b.tag_jenis !== 'transfer' || !b.tag_nilai || !String(b.akun).endsWith(AKUN_TRANSIT)) continue;
+      const t = per.get(b.tag_nilai) || { kode: b.tag_nilai, tujuan: '', nominal: 0, sisa: 0, tanggal: j.tanggal, keterangan: j.keterangan || '' };
+      t.sisa += (b.debit || 0) - (b.kredit || 0);
+      const ke = /^ke:(.+)$/.exec(b.catatan || '');
+      if (ke && b.debit > 0 && !t.tujuan) { t.tujuan = ke[1]; t.nominal += b.debit; }
+      per.set(b.tag_nilai, t);
+    }
+  }
+  return [...per.values()].filter((t) => t.sisa !== 0).sort((a, b) => (a.tanggal < b.tanggal ? -1 : 1));
+}
+
+/** f = { jenis: 'masuk'|'keluar'|'pindah', entitas, tanggal, kategori, rekening, rekening_tujuan,
+ *       nominal, keterangan, tag_jenis, tag_nilai, client_id, biaya, beda_hari }
+ * Pindah: biaya transfer ke 5920; beda_hari = dana lewat 1190 (Dana dalam Perjalanan).
  * Mengembalikan { jurnal } atau { galat: [...] }.
  */
 export function buatJurnal(f) {
@@ -37,15 +87,24 @@ export function buatJurnal(f) {
   } else if (!f.kategori) g.push('Pilih kategori');
   if (!['masuk', 'keluar', 'pindah'].includes(f.jenis)) g.push('Jenis tidak dikenal');
   if (f.tag_jenis && !String(f.tag_nilai || '').trim()) g.push('Isi tanda (atau pilih Tidak ada)');
+  const fee = f.jenis === 'pindah' ? Number(f.biaya || 0) : 0;
+  if (!Number.isInteger(fee) || fee < 0) g.push('Biaya transfer harus rupiah bulat ≥ 0');
   if (g.length) return { galat: g };
 
   const tag = { tag_jenis: f.tag_jenis || '', tag_nilai: f.tag_nilai || '' };
-  const D = (akun) => ({ akun, debit: n, kredit: 0, ...tag });
-  const K = (akun) => ({ akun, debit: 0, kredit: n, ...tag });
-  const baris =
-    f.jenis === 'masuk' ? [D(f.rekening), K(f.kategori)]
-      : f.jenis === 'keluar' ? [D(f.kategori), K(f.rekening)]
-        : [D(f.rekening_tujuan), K(f.rekening)];
+  const D = (akun, v = n) => ({ akun, debit: v, kredit: 0, ...tag });
+  const K = (akun, v = n) => ({ akun, debit: 0, kredit: v, ...tag });
+  let baris;
+  if (f.jenis === 'masuk') baris = [D(f.rekening), K(f.kategori)];
+  else if (f.jenis === 'keluar') baris = [D(f.kategori), K(f.rekening)];
+  else {
+    const ent = String(f.rekening).slice(0, 2);
+    baris = [f.beda_hari
+      ? { akun: ent + AKUN_TRANSIT, debit: n, kredit: 0, tag_jenis: 'transfer', tag_nilai: kodeTransfer(f.tanggal, f.client_id), catatan: 'ke:' + f.rekening_tujuan }
+      : D(f.rekening_tujuan)];
+    if (fee) baris.push(D(ent + AKUN_BIAYA_TRANSFER, fee));
+    baris.push(K(f.rekening, n + fee));
+  }
   return {
     jurnal: {
       client_id: f.client_id,

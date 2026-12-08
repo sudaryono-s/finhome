@@ -3,7 +3,7 @@
  * berisi JSON { aksi, token, data }. Balasan selalu JSON { ok, ... } atau { ok: false, galat }.
  */
 
-var VERSI_SERVER = '0.7.0';
+var VERSI_SERVER = '0.8.0';
 
 /** Aksi yang boleh dipanggil tanpa token. */
 var AKSI_TANPA_TOKEN = {
@@ -35,7 +35,8 @@ var AKSI = {
   dinas: function (d, u) { return { ok: true, trip: daftarTrip_(u) }; },
   simpanTrip: function (d, u) { return simpanTrip_(d, u); },
   investasi: function (d, u) { return { ok: true, investasi: daftarInvestasi_(u) }; },
-  simpanProduk: function (d, u) { return simpanProduk_(d, u); }
+  simpanProduk: function (d, u) { return simpanProduk_(d, u); },
+  transit: function (d, u) { return { ok: true, transit: daftarTransit_(u) }; }
 };
 
 /** Bagian murni: urai badan permintaan. */
@@ -89,7 +90,8 @@ function bootstrap_(u) {
     saldo: readRows_('Saldo').filter(function (r) { return boleh(r[1]); }),
     pinjaman: jadwalPinjamanUntuk_(u),
     trip: daftarTrip_(u),
-    investasi: daftarInvestasi_(u)
+    investasi: daftarInvestasi_(u),
+    transit: daftarTransit_(u)
   };
 }
 

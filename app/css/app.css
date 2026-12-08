@@ -143,3 +143,6 @@ input.nominal { font-size: 22px; font-weight: 700; font-variant-numeric: tabular
 .chip.aktif { background: var(--hijau-muda); border-color: var(--hijau); color: var(--hijau-tua); font-weight: 600; }
 .segmen.lima { grid-template-columns: repeat(5, 1fr); }
 .segmen.lima button { font-size: 13px; padding: 9px 0; }
+
+.centang { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; margin-top: 12px; font-weight: normal; }
+.centang input { width: auto; margin-top: 2px; }

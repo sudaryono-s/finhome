@@ -159,7 +159,7 @@ Kode server ada di folder `server/` dan dikirim ke Apps Script dengan `npm run p
 ## Fase 4 — Modul Keluarga, MVP (20–29 Des)
 
 - [x] 4.1 **Catat:** Masuk/Keluar/Pindah, kategori favorit, tanda Rumah 1–5 dan trip dipilih dari daftar (nama rumah menunggu K5) Masuk, Keluar atau Pindah, lalu kategori, nominal, rekening, tanggal dan catatan. Bisa diberi tag rumah 1–5 atau trip dinas. Ada kategori favorit.
-- [ ] 4.2 **Pindah rekening:** antar bank dan isi ulang Tapcash, OVO, GoPay. Transfer beda hari lewat 10-1190.
+- [x] 4.2 **Pindah rekening:** antar bank dan isi ulang Tapcash, OVO, GoPay. Transfer beda hari lewat 10-1190. ✅ Biaya transfer opsional ke 10-5920; centang "dana masuk di hari lain" → D 1190 bertanda transfer (TF-YYMMDD-XXXX); Kas menampilkan "Dalam perjalanan" dengan tombol Sudah masuk (D tujuan, K 1190). Batal jurnal masuk → muncul lagi.
 - [x] 4.3 **Dinas:** (app 0.7.0: trip, panjar, biaya bertanda trip, penetapan SPPD, pencairan, pengembalian panjar, kartu sisa/tekor)
   - Kode trip, panjar (10-2230), dan biaya 61xx.
   - SPPD dicatat bruto ke 10-4150 dan 10-4160, dengan piutang 10-1250.

@@ -1,7 +1,7 @@
 // FinHome PWA: alur layar dan status aplikasi.
 import { VERSI_APP, KUNCI_MENIT, TAMPIL_DETIK, MODE_TIRUAN } from './config.js';
 import { rupiah, ringkas, bacaNominal, hariIni, tanggalPendek } from './format.js';
-import { NAMA_ENTITAS, isRekening, kategoriUntuk, buatJurnal, saldoTerakhir, ringkasan, labaRugi, favoritKategori, akunPinjaman, kartuPinjaman, buatJurnalPinjaman, gerakBulan, buatJurnalDinas, kodeTrip, JENIS_INVESTASI, AKUN_RDN, buatJurnalInvestasi } from './jurnal.js';
+import { NAMA_ENTITAS, isRekening, kategoriUntuk, buatJurnal, saldoTerakhir, ringkasan, labaRugi, favoritKategori, akunPinjaman, kartuPinjaman, buatJurnalPinjaman, gerakBulan, buatJurnalDinas, kodeTrip, JENIS_INVESTASI, AKUN_RDN, buatJurnalInvestasi, buatJurnalTiba, transitKini } from './jurnal.js';
 import { kv, antrean, terkirim, hapusSemua } from './db.js';
 import { pinValid, kunciToken, bukaToken } from './kunci.js';
 import { panggil, GalatJaringan } from './api.js';
@@ -420,7 +420,10 @@ async function layarCatat(pesan = '') {
         <div><label for="c-rek">${c.jenis === 'masuk' ? 'Masuk ke' : 'Dari'} rekening</label><select id="c-rek" required>${opsiRek(c.rekening)}</select></div>
       </div>
       ${c.jenis === 'pindah' ? `
-        <label for="c-tujuan">Ke rekening</label><select id="c-tujuan" required><option value="">Pilih…</option>${opsiRek(c.rekening_tujuan)}</select>` : `
+        <label for="c-tujuan">Ke rekening</label><select id="c-tujuan" required><option value="">Pilih…</option>${opsiRek(c.rekening_tujuan)}</select>
+        <label for="c-biaya">Biaya transfer/admin (Rp, opsional)</label>
+        <input id="c-biaya" inputmode="numeric" value="${c.biaya ? c.biaya.toLocaleString('id-ID') : ''}" placeholder="0">
+        <label class="centang"><input type="checkbox" id="c-beda" ${c.beda_hari ? 'checked' : ''}> Dana masuk di hari lain (dicatat sebagai dana dalam perjalanan sampai ditandai sudah masuk di Kas)</label>` : `
         <label for="c-kat">Kategori</label>
         ${fav.length ? `<div class="chip-baris" id="fav">${fav.map((k) => `<button type="button" class="chip ${k === c.kategori ? 'aktif' : ''}" data-kat="${esc(k)}">${esc(namaKat[k])}</button>`).join('')}</div>` : ''}
         <select id="c-kat" required><option value="">Pilih…</option>
@@ -444,7 +447,9 @@ async function layarCatat(pesan = '') {
     c.nominal = bacaNominal($('#c-nominal').value);
     c.tanggal = $('#c-tanggal').value;
     c.rekening = $('#c-rek').value;
-    if (c.jenis === 'pindah') c.rekening_tujuan = $('#c-tujuan').value; else c.kategori = $('#c-kat').value;
+    if (c.jenis === 'pindah') {
+      c.rekening_tujuan = $('#c-tujuan').value; c.biaya = bacaNominal($('#c-biaya').value); c.beda_hari = $('#c-beda').checked;
+    } else c.kategori = $('#c-kat').value;
     c.keterangan = $('#c-ket').value;
     c.tag_jenis = $('#c-tagj').value; c.tag_nilai = ($('#c-tagn')?.value || '').trim();
   };
@@ -468,6 +473,7 @@ async function layarCatat(pesan = '') {
     const n = bacaNominal(e.target.value);
     e.target.value = n ? n.toLocaleString('id-ID') : '';
   };
+  if ($('#c-biaya')) $('#c-biaya').oninput = $('#c-nominal').oninput;
   $('#f-catat').onsubmit = async (e) => {
     e.preventDefault();
     simpanForm();
@@ -541,6 +547,7 @@ async function layarKas() {
       </div>`).join('') || '<p class="redup kecil">Belum ada rekening.</p>'}
     </div>
     <p class="redup kecil">Ketuk rekening untuk melihat mutasinya. Saldo termasuk transaksi yang belum terkirim.</p>
+    <div id="transit"></div>
     <h3>Pinjaman pribadi</h3>
     <div class="kartu daftar-tx" id="daftar-pinjaman">
       ${(await kartuPinjamanKini(ent)).map((p) => `<div class="tx ketuk" data-pj="${esc(p.akun)}">
@@ -560,6 +567,71 @@ async function layarKas() {
     if (a) layarPinjaman(a);
   };
   pasangInvestasi();
+  await gambarTransit();
+  if (await segarkanTransit() && $('#transit')) gambarTransit();
+}
+
+// ---------- Keluarga: transfer dalam perjalanan (4.2) ----------
+
+async function segarkanTransit() {
+  try {
+    const r = await panggil('transit', {}, S.token);
+    if (r.ok) { S.data.transit = r.transit; await kv.set('data', S.data); return true; }
+  } catch (err) {
+    if (!(err instanceof GalatJaringan)) throw err;
+  }
+  return false;
+}
+
+async function transitSekarang() {
+  const antre = (await antrean.semua()).map((x) => x.jurnal);
+  return transitKini(S.data?.transit || [], antre);
+}
+
+async function gambarTransit() {
+  const el = $('#transit');
+  if (!el) return;
+  const label = Object.fromEntries([...(S.data?.coa || []).map((a) => [a.kode, a.nama]), ...(S.data?.rekening || []).map((r) => [r.akun, r.label])]);
+  const list = await transitSekarang();
+  if (!list.length) { el.innerHTML = ''; return; }
+  el.innerHTML = `<h3>Dalam perjalanan</h3>
+    <div class="kartu daftar-tx" id="daftar-transit">
+      ${list.map((t) => `<div class="tx">
+        <div><div class="ket">${esc(t.keterangan || 'Transfer')} → ${esc(label[t.tujuan] || t.tujuan)}</div>
+          <div class="sub">Dikirim ${tanggalPendek(t.tanggal)} · ${esc(t.kode)}</div>
+          <button type="button" class="lencana ok" data-tf="${esc(t.kode)}" style="border:0;margin:4px 0 0">Sudah masuk</button></div>
+        <div class="nilai">${rupiah(t.sisa)}</div>
+      </div>`).join('')}
+    </div>`;
+  $('#daftar-transit').onclick = (e) => {
+    const k = e.target.dataset.tf;
+    const t = list.find((x) => x.kode === k);
+    if (t) layarTiba(t, label);
+  };
+}
+
+function layarTiba(t, label, pesan = '') {
+  layar.innerHTML = `
+    <button class="tautan" id="b-kembali" type="button" style="margin:0 0 8px;padding-left:0">‹ Kembali</button>
+    <h2>Dana sudah masuk</h2>
+    ${pesan ? `<div class="galat">${pesan}</div>` : ''}
+    <form id="f-tiba" class="kartu" autocomplete="off">
+      <p style="margin:0 0 6px"><b>${rupiah(t.sisa)}</b> ke <b>${esc(label[t.tujuan] || t.tujuan)}</b></p>
+      <p class="redup kecil" style="margin:0 0 10px">${esc(t.keterangan || '')} · dikirim ${tanggalPendek(t.tanggal)} · ${esc(t.kode)}</p>
+      <label for="tb-tgl">Tanggal dana masuk</label>
+      <input id="tb-tgl" type="date" required value="${esc([hariIni(), t.tanggal].sort()[1])}" min="${esc(t.tanggal)}">
+      <button class="tombol" type="submit" style="margin-top:14px">Simpan</button>
+    </form>`;
+  $('#b-kembali').onclick = () => layarKeluarga();
+  $('#f-tiba').onsubmit = async (e) => {
+    e.preventDefault();
+    const hasil = buatJurnalTiba({ t, tanggal: $('#tb-tgl').value, client_id: crypto.randomUUID() });
+    if (hasil.galat) return layarTiba(t, label, hasil.galat.map(esc).join('<br>'));
+    await masukkanAntrean(hasil.jurnal);
+    toast('Tersimpan di HP · mengirim…');
+    await layarKeluarga();
+    jalankanSinkron(false);
+  };
 }
 
 // ---------- Keluarga: Pinjaman pribadi ----------
@@ -1339,6 +1411,7 @@ async function jalankanSinkron(diam) {
     toast(teks);
   }
   if (S.tab === 'keluarga' && S.token && $('#riwayat')) tampilRiwayat('10', S.data?.coa || []);
+  if (S.tab === 'keluarga' && S.token && $('#transit')) gambarTransit();
   if (S.tab === 'beranda' && S.token && r.terkirim) layarBeranda();
   return r;
 }
