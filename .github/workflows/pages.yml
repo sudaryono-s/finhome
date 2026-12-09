@@ -1,4 +1,5 @@
-# Bila deploy gagal sesaat ("No artifacts named github-pages"): Re-run jobs atau ubah berkas ini. (dipicu ulang 0.9.2)
+# Dua job (bangun → terbit) agar artefak sudah tuntas diunggah sebelum deploy mengambilnya.
+# Bila deploy masih gagal sesaat ("No artifacts named github-pages"): Re-run jobs atau ubah berkas ini.
 name: Terbitkan aplikasi
 on:
   push:
@@ -11,18 +12,22 @@ permissions:
   id-token: write
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
-  terbit:
+  bangun:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
           path: app
+  terbit:
+    needs: bangun
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
       - id: deploy
         uses: actions/deploy-pages@v5
