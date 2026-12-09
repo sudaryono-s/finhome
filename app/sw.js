@@ -1,6 +1,6 @@
 // Service worker: menyimpan kerangka aplikasi agar bisa dibuka tanpa sinyal.
 // Naikkan VERSI setiap rilis supaya HP mengambil berkas baru.
-const VERSI = 'finhome-0.9.2';
+const VERSI = 'finhome-0.10.0';
 const BERKAS = [
   './',
   './index.html',
@@ -14,6 +14,7 @@ const BERKAS = [
   './js/api.js',
   './js/sync.js',
   './js/main.js',
+  './js/pilih.js',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/apple-touch-icon.png',

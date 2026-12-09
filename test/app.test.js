@@ -250,3 +250,16 @@ test('pindah: biaya transfer, dana masuk hari lain lewat 1190, jurnal tiba; lolo
   const ctx = { akun, periode: { '2026-12': 'buka' }, mulai_buku: '2026-12-01', user: { email: 'a@x', peran: 'Admin', entitas_boleh: ['10'], aktif: true } };
   for (const j of [kirim, tiba]) assert.deepEqual(JSON.parse(JSON.stringify(S.validateJurnal(j, ctx))), []);
 });
+
+test('pemilih: saring opsi dengan kata kunci dan grup', async () => {
+  const { saringOpsi } = await imp('pilih.js');
+  const opsi = [
+    { nama: 'Listrik', kode: '10-5210', ket: 'Token PLN rumah', grup: 'Rumah Tangga' },
+    { nama: 'Bensin', kode: '10-5310', ket: 'BBM mobil', grup: 'Transportasi' },
+    { nama: 'Air PDAM', kode: '10-5220', ket: '', grup: 'Rumah Tangga' },
+  ];
+  assert.deepEqual(saringOpsi(opsi, 'pln', '').map((o) => o.nama), ['Listrik']);
+  assert.deepEqual(saringOpsi(opsi, '52', '').map((o) => o.nama), ['Listrik', 'Air PDAM']);
+  assert.deepEqual(saringOpsi(opsi, '', 'Transportasi').map((o) => o.nama), ['Bensin']);
+  assert.deepEqual(saringOpsi(opsi, 'rumah air', '').map((o) => o.nama), ['Air PDAM']);
+});

@@ -3,7 +3,7 @@
  * berisi JSON { aksi, token, data }. Balasan selalu JSON { ok, ... } atau { ok: false, galat }.
  */
 
-var VERSI_SERVER = '0.8.0';
+var VERSI_SERVER = '0.8.1';
 
 /** Aksi yang boleh dipanggil tanpa token. */
 var AKSI_TANPA_TOKEN = {
@@ -74,7 +74,7 @@ function doPost(e) {
 function bootstrap_(u) {
   var boleh = function (kode) { return bolehBaca(u, String(kode).slice(0, 2)); };
   var coa = readRows_('COA').filter(function (r) { return boleh(r[0]) && r[6] !== 'Hapus'; }).map(function (r) {
-    return { kode: r[0], nama: r[1], kelompok: r[3], sub: r[4], normal: r[5], status: r[6] };
+    return { kode: r[0], nama: r[1], kelompok: r[3], sub: r[4], normal: r[5], status: r[6], ket: r[7] || '' };
   });
   var rek = readRows_('Rekening').filter(function (r) { return boleh(r[0]) && r[5] !== false; }).map(function (r) {
     return { akun: r[0], label: r[1], entitas: r[2], urutan: r[4] };

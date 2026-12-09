@@ -6,9 +6,11 @@ import { kv, antrean, terkirim, hapusSemua } from './db.js';
 import { pinValid, kunciToken, bukaToken } from './kunci.js';
 import { panggil, GalatJaringan } from './api.js';
 import { masukkanAntrean, sinkron } from './sync.js';
+import { pasangPemilih } from './pilih.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const layar = $('#layar');
+pasangPemilih(layar);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 const S = {
@@ -409,7 +411,7 @@ async function layarCatat(pesan = '') {
   const kat = kategoriUntuk(coa, ent, c.jenis === 'masuk' ? 'masuk' : 'keluar');
   const grup = {};
   for (const a of kat) (grup[a.kelompok] ||= []).push(a);
-  const opsiRek = (pilih) => rek.map((r) => `<option value="${esc(r.akun)}" ${r.akun === pilih ? 'selected' : ''}>${esc(r.label)} · ${ringkas(saldo[r.akun] || 0)}</option>`).join('');
+  const opsiRek = (pilih) => rek.map((r) => `<option value="${esc(r.akun)}" data-kode="${esc(r.akun)}" data-nama="${esc(r.label)}" data-info="${esc(ringkas(saldo[r.akun] || 0))}" ${r.akun === pilih ? 'selected' : ''}>${esc(r.label)} · ${ringkas(saldo[r.akun] || 0)}</option>`).join('');
   const mulaiBuku = S.data?.setting?.mulai_buku || '2026-12-01';
   const bolehTulis = (S.data?.user?.peran !== 'Lihat') && (S.data?.user?.entitas || []).includes(ent);
 
@@ -425,17 +427,17 @@ async function layarCatat(pesan = '') {
       <input id="c-nominal" class="nominal" inputmode="numeric" required value="${c.nominal ? c.nominal.toLocaleString('id-ID') : ''}" placeholder="0">
       <div class="dua">
         <div><label for="c-tanggal">Tanggal</label><input id="c-tanggal" type="date" required value="${esc(c.tanggal || [hariIni(), mulaiBuku].sort()[1])}" min="${esc(mulaiBuku)}"></div>
-        <div><label for="c-rek">${c.jenis === 'masuk' ? 'Masuk ke' : 'Dari'} rekening</label><select id="c-rek" required>${opsiRek(c.rekening)}</select></div>
+        <div><label for="c-rek">${c.jenis === 'masuk' ? 'Masuk ke' : 'Dari'} rekening</label><select id="c-rek" data-cari required>${opsiRek(c.rekening)}</select></div>
       </div>
       ${c.jenis === 'pindah' ? `
-        <label for="c-tujuan">Ke rekening</label><select id="c-tujuan" required><option value="">Pilih…</option>${opsiRek(c.rekening_tujuan)}</select>
+        <label for="c-tujuan">Ke rekening</label><select id="c-tujuan" data-cari required><option value="">Pilih…</option>${opsiRek(c.rekening_tujuan)}</select>
         <label for="c-biaya">Biaya transfer/admin (Rp, opsional)</label>
         <input id="c-biaya" inputmode="numeric" value="${c.biaya ? c.biaya.toLocaleString('id-ID') : ''}" placeholder="0">
         <label class="centang"><input type="checkbox" id="c-beda" ${c.beda_hari ? 'checked' : ''}> Dana masuk di hari lain (dicatat sebagai dana dalam perjalanan sampai ditandai sudah masuk di Kas)</label>` : `
         <label for="c-kat">Kategori</label>
         ${fav.length ? `<div class="chip-baris" id="fav">${fav.map((k) => `<button type="button" class="chip ${k === c.kategori ? 'aktif' : ''}" data-kat="${esc(k)}">${esc(namaKat[k])}</button>`).join('')}</div>` : ''}
-        <select id="c-kat" required><option value="">Pilih…</option>
-          ${Object.entries(grup).map(([g, xs]) => `<optgroup label="${esc(g)}">${xs.map((a) => `<option value="${esc(a.kode)}" ${a.kode === c.kategori ? 'selected' : ''}>${esc(a.nama)} · ${esc(a.kode)}</option>`).join('')}</optgroup>`).join('')}
+        <select id="c-kat" data-cari required><option value="">Pilih…</option>
+          ${Object.entries(grup).map(([g, xs]) => `<optgroup label="${esc(g)}">${xs.map((a) => `<option value="${esc(a.kode)}" data-nama="${esc(a.nama)}" data-kode="${esc(a.kode)}" data-ket="${esc(a.ket || '')}" data-sub="${esc(a.sub || g)}" ${a.kode === c.kategori ? 'selected' : ''}>${esc(a.nama)} · ${esc(a.kode)}</option>`).join('')}</optgroup>`).join('')}
         </select>`}
       <label for="c-ket">Keterangan</label>
       <input id="c-ket" maxlength="120" value="${esc(c.keterangan || '')}" placeholder="mis. Belanja dapur">
@@ -472,6 +474,7 @@ async function layarCatat(pesan = '') {
     const k = e.target.closest('button')?.dataset.kat;
     if (!k) return;
     $('#c-kat').value = k;
+    $('#c-kat').dispatchEvent(new Event('change'));
     document.querySelectorAll('#fav .chip').forEach((b) => b.classList.toggle('aktif', b.dataset.kat === k));
   };
   $('#c-kat') && ($('#c-kat').onchange = (e) => {
@@ -726,7 +729,7 @@ async function layarCatatPinjaman(p, aksi, pesan = '', isi = {}) {
       <div class="dua">
         <div><label for="pj-tgl">Tanggal</label><input id="pj-tgl" type="date" required value="${esc(isi.tanggal || [hariIni(), S.data?.setting?.mulai_buku || ''].sort()[1])}" min="${esc(S.data?.setting?.mulai_buku || '')}"></div>
         <div><label for="pj-rek">${keluarUang ? 'Dari' : 'Masuk ke'} rekening</label>
-          <select id="pj-rek" required>${rek.map((r) => `<option value="${esc(r.akun)}" ${r.akun === (isi.rekening || S.catat.rekening) ? 'selected' : ''}>${esc(r.label)} · ${ringkas(saldo[r.akun] || 0)}</option>`).join('')}</select></div>
+          <select id="pj-rek" data-cari required>${rek.map((r) => `<option value="${esc(r.akun)}" ${r.akun === (isi.rekening || S.catat.rekening) ? 'selected' : ''}>${esc(r.label)} · ${ringkas(saldo[r.akun] || 0)}</option>`).join('')}</select></div>
       </div>
       <label for="pj-ket">Keterangan</label>
       <input id="pj-ket" maxlength="120" value="${esc(isi.keterangan ?? judul)}">
@@ -1090,7 +1093,7 @@ async function layarTxInvestasi(p, aksi, pesan = '', isi = {}) {
       <div class="dua">
         <div><label for="iv-tgl">Tanggal</label><input id="iv-tgl" type="date" required value="${esc(isi.tanggal || [hariIni(), S.data?.setting?.mulai_buku || ''].sort()[1])}" min="${esc(S.data?.setting?.mulai_buku || '')}"></div>
         <div><label for="iv-kas">${['beli', 'setor'].includes(aksi) ? 'Dari' : 'Masuk ke'}</label>
-          <select id="iv-kas" required>${opsiKasInvestasi(saldo, kasBawaan, !['setor', 'tarik'].includes(aksi))}</select></div>
+          <select id="iv-kas" data-cari required>${opsiKasInvestasi(saldo, kasBawaan, !['setor', 'tarik'].includes(aksi))}</select></div>
       </div>
       <label for="iv-ket">Keterangan</label>
       <input id="iv-ket" maxlength="120" value="${esc(isi.keterangan ?? judul)}">

@@ -45,7 +45,7 @@ async function muatCoaTiruan() {
   // Saat uji lokal, folder repo dilayani dari akar sehingga seed COA bisa dibaca.
   const r = await fetch('../db/seed/coa.json');
   const s = await r.json();
-  T.coa = s.accounts.map((a) => ({ kode: a.code, nama: a.name, kelompok: a.group, sub: a.subgroup, normal: a.normal_balance, status: a.status }));
+  T.coa = s.accounts.map((a) => ({ kode: a.code, nama: a.name, kelompok: a.group, sub: a.subgroup, normal: a.normal_balance, status: a.status, ket: a.description || '' }));
   return T.coa;
 }
 

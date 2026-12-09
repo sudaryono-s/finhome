@@ -146,3 +146,30 @@ input.nominal { font-size: 22px; font-weight: 700; font-variant-numeric: tabular
 
 .centang { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; margin-top: 12px; font-weight: normal; }
 .centang input { width: auto; margin-top: 2px; }
+
+/* Pemilih daftar (select data-cari) */
+select.tersembunyi { position: absolute; opacity: 0; pointer-events: none; width: 1px; height: 1px; }
+.pilih-tombol { width: 100%; text-align: left; padding: 11px 12px; border: 1px solid var(--garis, #d6dbd8); border-radius: 10px; background: #fff; font: inherit; color: inherit; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pilih-tombol::after { content: '▾'; float: right; color: #888; }
+body.terkunci { overflow: hidden; }
+.pemilih { position: fixed; inset: 0; z-index: 50; background: #f4f6f5; display: flex; flex-direction: column; padding: 12px 12px 0; }
+.pemilih-kepala b { flex: 1; }
+.pemilih-kepala { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.pemilih .cari { margin: 0 0 8px; }
+.pemilih-grup { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 6px; }
+.pemilih-grup .chip { white-space: nowrap; }
+.pemilih-daftar { flex: 1; overflow-y: auto; padding-bottom: 24px; }
+.pemilih-sub { font-size: 12px; font-weight: 600; text-transform: uppercase; color: #6a736f; margin: 12px 4px 4px; }
+.pemilih-item { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; width: 100%; text-align: left; background: #fff; border: 0; border-bottom: 1px solid #eceeed; padding: 11px 12px; font: inherit; color: inherit; }
+.pemilih-item.aktif { background: #e3f1ea; }
+.pemilih-item .nama { font-weight: 600; }
+.pemilih-item .tambah { font-weight: normal; color: #6a736f; font-size: 13px; margin-left: 6px; }
+.pemilih-item .kode { color: #6a736f; font-size: 12px; align-self: center; }
+.pemilih-item .ket { grid-column: 1 / -1; color: #6a736f; font-size: 12px; }
+/* Tombol cepat 00 / 000 */
+.tombol-nol { display: flex; gap: 6px; margin-top: 6px; }
+.tombol-nol button { flex: 1; padding: 8px 0; border: 1px solid #d6dbd8; border-radius: 8px; background: #fff; font: inherit; font-weight: 600; touch-action: manipulation; }
+.tombol-nol button[data-x="0"] { flex: 0.8; font-weight: normal; color: #a33; }
+.dua > div { min-width: 0; }
+.pilih-tombol { max-width: 100%; padding-right: 26px; position: relative; }
+.pilih-tombol::after { position: absolute; right: 10px; float: none; }

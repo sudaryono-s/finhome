@@ -171,6 +171,7 @@ Kode server ada di folder `server/` dan dikirim ke Apps Script dengan `npm run p
 - [x] 4.6 **Kas:** saldo per rekening dan mutasinya per bulan (app 0.5.0)
 - [x] 4.7 **Riwayat:** per bulan, cari di semua bulan, lihat jurnal, Batalkan (app 0.5.0)
 - [x] 4.8 **Laba rugi ringkas** Keluarga per bulan + sejak awal tahun (app 0.5.0)
+- [x] 4.10 **Masukan uji HP (9 Des 2026):** pemilih rekening/kategori layar penuh dengan cari (nama, kode, keterangan COA), filter sub-kelompok dan deskripsi; tombol cepat 00 / 000 / Hapus di bawah setiap isian nominal.
 - [ ] 4.9 Semua contoh jurnal di dokumen rencana menjadi kasus uji di `Test.gs`
 
 🛑 **REVIEW 4:** satu minggu data uji (sekitar 30 transaksi) cocok dengan hitungan manual.
