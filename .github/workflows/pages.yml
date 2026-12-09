@@ -1,4 +1,4 @@
-# Menerbitkan folder app/ ke GitHub Pages setiap push ke main. Bila gagal sesaat ("No artifacts named github-pages"), klik Re-run jobs.
+# Bila deploy gagal sesaat ("No artifacts named github-pages"): Re-run jobs atau ubah berkas ini. (dipicu ulang 0.9.2)
 name: Terbitkan aplikasi
 on:
   push:
