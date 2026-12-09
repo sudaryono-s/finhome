@@ -1,6 +1,6 @@
 // Service worker: menyimpan kerangka aplikasi agar bisa dibuka tanpa sinyal.
 // Naikkan VERSI setiap rilis supaya HP mengambil berkas baru.
-const VERSI = 'finhome-0.9.1';
+const VERSI = 'finhome-0.9.2';
 const BERKAS = [
   './',
   './index.html',

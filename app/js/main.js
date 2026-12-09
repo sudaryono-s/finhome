@@ -506,14 +506,26 @@ async function tampilRiwayat(ent, coa) {
   if (!semua.length) { el.innerHTML = '<p class="redup kecil">Belum ada transaksi dari HP ini.</p>'; return; }
   el.innerHTML = semua.map((x) => {
     const j = x.jurnal;
-    const n = j.baris.reduce((s, b) => s + b.debit, 0);
-    const lawan = j.jenis === 'masuk' ? j.baris[1].akun : j.baris[0].akun;
+    let n = j.baris.reduce((s, b) => s + b.debit, 0);
+    let lawan = j.jenis === 'masuk' ? j.baris[1].akun : j.baris[0].akun;
+    let judul = j.keterangan || nama[lawan] || lawan;
+    let sub = nama[lawan] || lawan;
+    if (j.jenis === 'pindah') {
+      // Pindah: tampilkan asal → tujuan (tujuan asli bila lewat Dana dalam Perjalanan), biaya terpisah.
+      const ke = j.baris.map((b) => /^ke:(.+)$/.exec(b.catatan || '')?.[1]).find(Boolean);
+      const asal = j.baris.find((b) => b.kredit > 0)?.akun;
+      const biaya = j.baris.filter((b) => b.akun.endsWith('-5920')).reduce((s, b) => s + b.debit, 0);
+      lawan = ke || lawan;
+      n -= biaya;
+      judul = j.keterangan || `Pindah ke ${nama[lawan] || lawan}`;
+      sub = `${nama[asal] || asal} → ${nama[lawan] || lawan}${ke ? ' · dalam perjalanan' : ''}${biaya ? ' · biaya ' + rupiah(biaya) : ''}`;
+    }
     const lenc = x.status === 'antre' ? '<span class="lencana antre">antre</span>'
       : x.status === 'ditolak' ? '<span class="lencana ditolak">ditolak</span>'
         : x.status === 'draf' ? '<span class="lencana antre">draf</span>' : '<span class="lencana ok">terkirim</span>';
     return `<div class="tx">
-      <div><div class="ket">${esc(j.keterangan || nama[lawan] || lawan)}${lenc}</div>
-        <div class="sub">${tanggalPendek(j.tanggal)} · ${esc(nama[lawan] || lawan)}${x.id ? ' · ' + esc(x.id) : ''}</div>
+      <div><div class="ket">${esc(judul)}${lenc}</div>
+        <div class="sub">${tanggalPendek(j.tanggal)} · ${esc(sub)}${x.id ? ' · ' + esc(x.id) : ''}</div>
         ${x.status === 'ditolak' ? `<div class="sub min">${x.galat.map(esc).join('; ')}</div>
           <button type="button" class="lencana ditolak" data-hapus="${esc(x.client_id)}" style="border:0;margin:4px 0 0">Hapus dari HP</button>` : ''}
       </div>
